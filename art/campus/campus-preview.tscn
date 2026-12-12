@@ -2,9 +2,9 @@
 
 [ext_resource type="PackedScene" path="res://art/campus/campus.glb" id="1_campus"]
 [ext_resource type="Environment" path="res://art/campus/courtyard-daylight.tres" id="2_daylight"]
-[ext_resource type="Texture2D" path="res://art/campus/basin-ripple-normal.jpg" id="3_ripples"]
-[ext_resource type="Texture2D" path="res://art/campus/courtyard-sky.hdr" id="4_sky"]
-[ext_resource type="Shader" path="res://art/campus/fountain-water.gdshader" id="5_water"]
+[ext_resource type="Texture2D" path="res://art/campus/textures/basin-ripple-normal.jpg" id="3_ripples"]
+[ext_resource type="Texture2D" path="res://art/campus/textures/courtyard-sky.hdr" id="4_sky"]
+[ext_resource type="Shader" path="res://art/campus/shaders/fountain-water.gdshader" id="5_water"]
 [ext_resource type="Script" path="res://art/campus/campus-preview.gd" id="6_glazing"]
 
 [ext_resource type="Script" path="res://art/campus/campus-grass.gd" id="8_grass"]

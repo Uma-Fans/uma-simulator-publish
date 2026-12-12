@@ -192,13 +192,13 @@ msgid "Auto-fill"
 msgstr "自动补齐"
 
 msgid "Style aptitude"
-msgstr "跑法适性"
+msgstr "跑法适应性"
 
 msgid "Front Runner"
 msgstr "领跑"
 
 msgid "Pace Chaser"
-msgstr "前列"
+msgstr "跟前"
 
 msgid "Late Surger"
 msgstr "居中"
@@ -472,3 +472,69 @@ msgstr "伏特加"
 
 msgid "Show NPC names"
 msgstr "显示 NPC 名字"
+
+msgid "Runner profile"
+msgstr "赛马娘详情"
+
+msgid "Surface aptitude"
+msgstr "场地适应性"
+
+msgid "Distance aptitude"
+msgstr "距离适应性"
+
+msgid "Turf"
+msgstr "草地"
+
+msgid "Dirt"
+msgstr "泥地"
+
+msgid "Sprint"
+msgstr "短距离"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Stamina"
+msgstr "耐力"
+
+msgid "Power"
+msgstr "力量"
+
+msgid "Guts"
+msgstr "根性"
+
+msgid "Wit"
+msgstr "智力"
+
+msgid "Continue to runner select"
+msgstr "进入角色选择"
+
+msgid "Continue as guest"
+msgstr "以访客身份继续"
+
+msgid "Back to login"
+msgstr "返回登录"
+
+msgid "Guest"
+msgstr "访客模式"
+
+msgid "Movement & Exploration"
+msgstr "移动与探索"
+
+msgid "Jump & Traversal"
+msgstr "跳跃与攀爬"
+
+msgid "Campus & Meet"
+msgstr "学园与比赛"
+
+msgid "Rank"
+msgstr "名次"
+
+msgid "Energy"
+msgstr "体力"
+
+msgid "Cap"
+msgstr "速度上限"
+
+msgid "Accel"
+msgstr "加速度"

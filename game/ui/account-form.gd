@@ -9,6 +9,8 @@ const Login := preload("res://game/apis/accounts/login-account-message.gd")
 const Register := preload("res://game/apis/accounts/register-account-message.gd")
 const Request := preload("res://game/apis/account-request.gd")
 
+signal continue_requested
+
 var _forms: VBoxContainer
 var _status: Label
 var _username := LineEdit.new()
@@ -17,49 +19,72 @@ var _submit_button: Button
 var _login_tab: Button
 var _register_tab: Button
 var _logout: Button
+var _continue_button: Button
 var _registering := false
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 13)
-	add_child(Style.label("Player account", 26))
-	_status = Style.label("", 14, Style.MUTED)
+	add_theme_constant_override("separation", 11)
+	_status = Style.label("", 13, Style.MUTED)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_status.custom_minimum_size.y = 32
+	_status.custom_minimum_size.y = 26
 	add_child(_status)
-	_forms = Style.column(10)
+
+	_forms = Style.column(9)
 	add_child(_forms)
-	var tabs := Style.row(5)
-	_forms.add_child(tabs)
+	var tabs_shell := PanelContainer.new()
+	tabs_shell.add_theme_stylebox_override("panel", Style.box(Style.WELL, Style.EDGE, 4, 12))
+	var tabs := Style.row(6)
+	tabs_shell.add_child(tabs)
+	_forms.add_child(tabs_shell)
+
 	var modes := ButtonGroup.new()
 	_login_tab = Style.button("Sign in", _mode.bind(false))
 	_register_tab = Style.button("Register", _mode.bind(true))
 	for tab in [_login_tab, _register_tab]:
 		tab.toggle_mode = true
 		tab.button_group = modes
+		tab.theme_type_variation = &"ToggleButton"
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.add_child(tab)
 	_login_tab.set_pressed_no_signal(true)
-	_username.custom_minimum_size.y = 41
+
+	_username.custom_minimum_size.y = 38
 	_username.max_length = 24
-	_password.custom_minimum_size.y = 41
+	_password.custom_minimum_size.y = 38
 	_password.secret = true
 	_password.max_length = 128
 	_password.text_submitted.connect(func(_text: String) -> void: _submit())
-	_forms.add_child(Style.label("Username", 14))
+	_forms.add_child(Style.label("Username", 13, Style.TEXT))
 	_forms.add_child(_username)
-	_forms.add_child(Style.label("Password", 14))
+	_forms.add_child(Style.label("Password", 13, Style.TEXT))
 	_forms.add_child(_password)
 	_submit_button = Style.button("Sign in", _submit, true)
 	_forms.add_child(_submit_button)
+
 	_logout = Style.button("Sign out", _sign_out)
 	add_child(_logout)
+
+	var divider := ColorRect.new()
+	divider.color = Style.EDGE
+	divider.custom_minimum_size.y = 1
+	add_child(divider)
+
+	_continue_button = Style.button("Continue as guest", func() -> void: continue_requested.emit(), true)
+	_continue_button.custom_minimum_size.y = 44
+	add_child(_continue_button)
+
 	var tools := Style.row(8)
 	add_child(tools)
 	var help := ControlsHelp.new()
 	add_child(help)
-	tools.add_child(Style.button("Controls", help.open))
-	tools.add_child(Style.button("中文 / EN", Language.toggle))
+	var controls_btn := Style.button("Controls", help.open)
+	controls_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var lang_btn := Style.button("中文 / EN", Language.toggle)
+	lang_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tools.add_child(controls_btn)
+	tools.add_child(lang_btn)
+
 	var names := CheckBox.new()
 	names.text = "Show NPC names"
 	names.set_pressed_no_signal(Preferences.show_npc_names)
@@ -69,8 +94,8 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_TRANSLATION_CHANGED and _status != null and not Session.account_name.is_empty():
-		_show_account_name()
+	if what == NOTIFICATION_TRANSLATION_CHANGED and _status != null:
+		_refresh()
 
 
 func _mode(register: bool) -> void:
@@ -103,6 +128,7 @@ func _submit() -> void:
 	if result.has("username"):
 		Session.account_name = result["username"]
 		_refresh()
+		continue_requested.emit()
 	else:
 		_status.text = result["error"]
 
@@ -118,11 +144,16 @@ func _refresh() -> void:
 	_logout.visible = not guest
 	if not guest:
 		_show_account_name()
+		_continue_button.text = "Continue to runner select"
+		_continue_button.theme_type_variation = &"PrimaryButton"
 	elif _registering:
 		_status.text = "Choose a username and a password of at least 8 characters."
+		_continue_button.text = "Continue as guest"
+		_continue_button.theme_type_variation = &""
 	else:
 		_status.text = "Playing as a guest"
-
+		_continue_button.text = "Continue as guest"
+		_continue_button.theme_type_variation = &""
 
 
 func _show_account_name() -> void:

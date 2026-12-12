@@ -1,5 +1,6 @@
 extends RefCounted
 
+# 赛道进度追踪器：记录有向累计路程、跨越终点的精确插值完赛时间及实时名次排序。
 const Course := preload("res://game/race/race-course.gd")
 const Pace := preload("res://game/race/race-pace.gd")
 const MAX_PROJECTED_PACE := Pace.MAX_SPEED * Course.RADIUS / Course.INNER_RADIUS

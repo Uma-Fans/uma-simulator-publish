@@ -1,8 +1,10 @@
 extends RefCounted
 
+# 角色姿态求解器：按“米制归一 → 采样动作库 → 地面射线与两骨闭式 IK → 骨盆下压与水平收脚 → 手指/耳部/裙摆/尾巴”顺序生成每帧骨骼变换。
 const Locomotion := preload("res://game/runner/runner-control.gd")
-const SkirtClearance := preload("res://game/runner/pose/skirt-clearance.gd")
+const SkirtClearance := preload("res://game/runner/pose/runner-skirt.gd")
 const RunnerClip := preload("res://game/runner/pose/runner-clip.gd")
+const GroundPlayback := preload("res://game/runner/pose/ground-playback.gd")
 const RunnerTail := preload("res://game/runner/pose/runner-tail.gd")
 
 const WALK_SPEED := 1.35
@@ -14,7 +16,7 @@ const SPRINT_SPEED := 6.2
 const WALK := Vector4(1.04, 0.60, 0.078, 1.5)
 const JOG := Vector4(0.64, 0.36, 0.195, 9.0)
 const SPRINT := Vector4(0.48, 0.25, 0.30, 30.0)
-const CROUCH := Vector4(1.16, 0.60, 0.070, 24.0)
+const CROUCH := Vector4(0.78, 0.60, 0.062, 28.0)
 
 const TORSO := [&"Hip", &"Waist", &"Chest", &"Neck", &"Head"]
 const LIMBS := ["Thigh", "Knee", "Ankle", "Toe", "Arm", "Elbow", "Wrist", "Hand_Attach"]
@@ -52,12 +54,9 @@ var _fingertips: Array[PackedInt32Array] = []
 var _skirt_clearance := SkirtClearance.new()
 var _clips := RunnerClip.new()
 var _tail := RunnerTail.new()
-var _uses_trial_skin := false
 var _idle_hand_weight := 0.0
-var _clip_clock := 0.0
+var _playback := GroundPlayback.new()
 var _gait_speeds: Array[float] = []
-var _turn_action := &""
-var _turn_time := 1.0
 var _pivot_side := 0
 var _pivot_anchor := Vector3.INF
 var _pivot_yaw := 0.0
@@ -68,9 +67,10 @@ var _support_side := -1
 var _support_toe := Vector3.ZERO
 var _support_offset := Vector3.ZERO
 var _level_walk := 0.0
+var _level_run := 0.0
+var _drive := 0.0
+var _stride := RunnerClip.StrideBlend.new()
 var _climb_clip_phase := 0.0
-var _was_prone := false
-var _last_stance := 0.0
 var _feet: Array[Foot] = [Foot.new(), Foot.new()]
 var _hip: int
 var _hip_offset := Vector3.ZERO
@@ -99,8 +99,7 @@ var _look_yaw := 0.0
 var _boot_height: Array[float] = []
 
 
-func bind(skeleton: Skeleton3D, facing: Node3D, model: Node3D,
-		use_clips: bool = true, character_path: String = "") -> bool:
+func bind(skeleton: Skeleton3D, facing: Node3D, model: Node3D, character_path: String = "") -> bool:
 	rig = skeleton
 	_facing = facing
 	for index in rig.get_bone_count():
@@ -146,22 +145,19 @@ func bind(skeleton: Skeleton3D, facing: Node3D, model: Node3D,
 	for joints in _legs:
 		_boot_height.append(_global_rest[joints[2]].origin.y)
 	_hip = _indices[&"Hip"]
-	_uses_trial_skin = use_clips
-	if _uses_trial_skin:
-		_clips.bind(rig)
-	elif character_path.get_base_dir() == "res://art/characters":
-		var slug := character_path.get_file().get_basename()
-		var library := RunnerClip.ROSTER_MOTIONS_PATH.path_join(slug + ".res")
-		if not _clips.bind(rig, library, "", _metres_per_unit):
-			var run_library := RunnerClip.ROSTER_RUNS_PATH.path_join(slug + ".res")
-			_clips.bind(rig, run_library, "", _metres_per_unit)
+	var slug := character_path.get_file().get_basename()
+	if not slug.is_empty():
+		var library := RunnerClip.MOTIONS_DIR.path_join(slug + ".res")
+		_clips.bind(rig, library, _metres_per_unit)
 	_skirt_clearance.bind(rig)
-	if use_clips:
-		_skirt_clearance.load_cycles()
+	if not slug.is_empty():
+		_skirt_clearance.load_cycles(slug)
 	for gait in Locomotion.GAITS.size():
 		_gait_speeds.append(_clips.speed(Locomotion.GAITS[gait], Locomotion.SPEEDS[gait]))
+	_stride.configure(gait_speed(Locomotion.Gait.RUN), _clips.period(&"run", SPRINT.x),
+		_clips.speed(&"sprint", 0.0), _clips.period(&"sprint", 0.0))
 	rig.reset_bone_poses()
-	_tail.bind(model, rig, facing, _uses_trial_skin)
+	_tail.bind(rig, facing)
 	_last_yaw = _facing.global_rotation.y
 	return true
 
@@ -187,18 +183,16 @@ func reset() -> void:
 	_clips.reset()
 	_tail.reset()
 	_skirt_clearance.reset(rig)
-	_clip_clock = 0.0
-	_turn_action = &""
-	_turn_time = 1.0
+	_playback = GroundPlayback.new()
 	_pivot_blend = 0.0
 	_pivot_anchor = Vector3.INF
 	_stairs_direction = 0
 	_support_side = -1
 	_support_offset = Vector3.ZERO
 	_level_walk = 0.0
+	_level_run = 0.0
+	_drive = 0.0
 	_climb_clip_phase = 0.0
-	_was_prone = false
-	_last_stance = 0.0
 	_last_yaw = _facing.global_rotation.y
 
 
@@ -226,7 +220,7 @@ func portrait() -> void:
 func ground(
 	body: CharacterBody3D, travel: Vector3, stance: float, land_impact: float,
 	heading_error: float, stair_grade: float, delta: float, gait: int,
-	control: Locomotion, run_requested: bool, run_cadence_scale: float
+	control: Locomotion, run_requested: bool
 ) -> void:
 	var grounded: bool = body.on_walkable_ground()
 	if _climb > 0.0 or (not grounded and _air == 0.0):
@@ -256,9 +250,7 @@ func ground(
 	var previous_speed := _speed
 	_speed = lerpf(_speed, minf(distance / delta, SPRINT_SPEED * 1.12), 1.0 - exp(-17.0 * delta))
 	var effort := smoothstep(0.1, 0.87, _speed)
-	# Keep the ordinary stride length as the capsule covers it more often.
-	var stride_speed := _speed / run_cadence_scale
-	var profile := _profile(stride_speed).lerp(CROUCH, _crouch)
+	var profile := _profile(_speed).lerp(CROUCH, _crouch)
 	var stairs := smoothstep(0.08, 0.40, absf(stair_grade)) * (1.0 - _air)
 	profile.x = lerpf(profile.x, 0.72, stairs)
 	profile.y = lerpf(profile.y, 0.62, stairs)
@@ -278,18 +270,21 @@ func ground(
 	elif has_generated_run() and gait_name == &"run":
 		gait_name = &"jog"
 	var native_period := _clips.period(gait_name, profile.x)
-	var native_stride := _clips.speed(gait_name, maxf(0.65, stride_speed)) * native_period
+	var native_stride := _clips.speed(gait_name, maxf(0.65, _speed)) * native_period
 	if _stairs_direction != 0:
 		# Walk one tread per footfall. At a run, cover more treads per
 		# swing so horizontal momentum does not fast-forward the legs.
-		native_stride = maxf(2.0 * body.tread_depth, stride_speed * 0.56)
-	var stride := maxf(0.65, stride_speed) * profile.x
+		native_stride = maxf(2.0 * body.tread_depth, _speed * 0.56)
+	var stride := maxf(0.65, _speed) * profile.x
 	if _clips.has(gait_name):
 		stride = lerpf(stride, native_stride, smoothstep(0.12, 0.72, _speed) * (1.0 - _crouch))
 	if _stairs_direction != 0:
 		stride = native_stride
 	if grounded:
-		var phase_step := delta * run_cadence_scale / native_period if generated_run else minf(distance, SPRINT_SPEED * delta * 1.18) / stride
+		var travel_speed := minf(distance / delta, SPRINT_SPEED * 1.18)
+		var phase_step := travel_speed * delta / stride
+		if generated_run:
+			phase_step = _stride.advance(travel_speed, Locomotion.MAX_RUN_SPEED, delta)
 		_phase = fposmod(_phase + phase_step, 1.0)
 		if _air == 0.0:
 			_leading_leg = 0 if fposmod(_phase + 0.25, 1.0) < 0.5 else 1
@@ -306,7 +301,11 @@ func ground(
 	var compression := smoothstep(0.0, 0.073, _landing_age) * (1.0 - smoothstep(0.073, 0.29, _landing_age))
 	var dip := 0.15 * _landing * compression + 0.075 * jump_load
 	var bob := lerpf(0.013, 0.035, run) * -cos(2.0 * cadence - 0.8) * effort
-	var shift := Vector3(weight_shift, -0.025 - 0.285 * _crouch - 0.07 * run - dip + bob, -0.17 * _crouch + acceleration * 0.006)
+	var shift := Vector3(weight_shift, -0.025 - 0.07 * run - dip + bob, acceleration * 0.006)
+	# Scale the depth and counterbalance to the legs. Keep the hips over
+	# the supporting shoe when taking a shorter step in a low stance.
+	var leg_span := _global_rest[_hip].origin.y - _boot_height[0]
+	shift += Vector3(0.0, -0.40, -0.185 + 0.055 * effort) * leg_span * _crouch
 	# Transfer weight before each heel strike and rise over the supporting foot.
 	var walking := effort * (1.0 - run) * (1.0 - _air) * (1.0 - _crouch)
 	shift.y -= 0.060 * walking * (0.5 + 0.5 * cos(2.0 * cadence))
@@ -338,38 +337,46 @@ func ground(
 	var reach_drop := clampf(shift.y - knee_y, 0.0, 0.18)
 	_reach_drop = lerpf(_reach_drop, reach_drop, 1.0 - exp(-16.0 * delta))
 	shift.y -= lerpf(reach_drop, _reach_drop, walking)
-	_sample_ground_action(gait_name, stance, control, grounded, heading_error, delta)
+	_playback.sample(_clips, gait_name, _phase, _speed, _stride.sprint_mix, stance, control,
+		grounded, _landing_age, heading_error, delta)
 	_update_level_walk(body.global_position.y, floor_normals, stair_grade, heading_error, grounded, delta)
 	# Extract authored vertical motion into the pose before contacts are solved.
 	var direct_run := generated_run and _clips.action == &"run"
-	if direct_run and _clips.pelvis.is_finite():
-		var parent := _pose(_parents[_hip])
-		var run_shift := parent.basis * (_clips.pelvis * _metres_per_unit - _rest[_hip].origin)
-		shift = shift.lerp(run_shift, _clips.weight)
-	elif _clips.pelvis.is_finite() and _clips.weight > 0.0 and _air < 0.12 and stance < 0.10:
+	_level_run = move_toward(_level_run, float(direct_run), delta / RunnerClip.FADE)
+	_drive = move_toward(_drive, _stride.effort if direct_run else 0.0, delta / RunnerClip.FADE)
+	if _clips.pelvis.is_finite() and _clips.weight > 0.0:
 		var parent := _pose(_parents[_hip])
 		var clip_shift := parent.basis * (_clips.pelvis * _metres_per_unit - _rest[_hip].origin)
-		shift.y = lerpf(shift.y, clampf(clip_shift.y, -0.16, 0.055), _clips.weight * (1.0 - 0.6 * stairs))
-		var sway := parent.basis * (_clips.walk_sway * _metres_per_unit)
-		shift = shift.lerp(Vector3(sway.x, clip_shift.y, sway.z), _level_walk * _clips.weight)
-	shift.y -= 0.37 * prone
-	if _clips.action == &"prone" and _clips.pelvis.is_finite():
-		var clip_shift := _pose(_parents[_hip]).basis * (_clips.pelvis * _metres_per_unit - _rest[_hip].origin)
-		shift.y = lerpf(shift.y, clampf(clip_shift.y, -0.72, -0.26), _clips.weight * prone)
-	lean = lerpf(lean, 78.0, prone)
+		var standing := (1.0 - _crouch) * (1.0 - smoothstep(0.0, 0.12, _air))
+		var source := _clips.weight * standing
+		shift.y = lerpf(shift.y, clampf(clip_shift.y, -0.16, 0.055), source * (1.0 - 0.6 * stairs))
+		shift = shift.lerp(clip_shift, maxf(_level_walk, _level_run) * source)
+	shift.y = lerpf(shift.y, 0.17 - _global_rest[_hip].origin.y, prone)
+	lean = lerpf(lean, 82.0, prone)
 	_torso(shift, lean, yaw, -_turn * 8.0 + weight_shift * 92.0)
 	var torso_strength := 0.45 if _clips.action in [&"turn-left", &"turn-right"] else 1.0
 	if _stairs_direction != 0:
 		torso_strength *= 0.60
-	_apply_clip(RunnerClip.TORSO, torso_strength)
-	if _was_prone and _clips.action != &"rise":
-		# Reverse the face-down pose into a squat, then extend the knees
-		# and bring the trunk upright in sync with capsule clearance.
-		_lean(lerpf(22.0 * _crouch, 82.0, prone))
+	_apply_clip(RunnerClip.TORSO, torso_strength * (1.0 - 0.75 * _crouch))
+	var spine := _pose(_indices[&"Neck"]).origin - _pose(_hip).origin
+	var pitch_now := rad_to_deg(atan2(spine.z, spine.y))
+	if _crouch > 0.0:
+		# One continuous inclination through lowering, reversing and rising.
+		_lean(lerpf(pitch_now, lerpf(CROUCH.w, 82.0, prone), _crouch))
+	elif _drive > 0.0:
+		_lean(pitch_now + 8.0 * _drive)
 	elif _clips.weight < 0.5:
 		_lean(lean)
+	# Keep the gaze ahead as the torso leans into the stride or crouch.
+	var look_up := 15.0 * _drive + 9.0 * _crouch * (1.0 - prone)
+	if look_up > 0.0:
+		var neck := _indices[&"Neck"]
+		_orient(neck, Quaternion(Vector3.RIGHT, deg_to_rad(-look_up)) * _pose(neck).basis.get_rotation_quaternion())
 	for side in 2:
-		_leg(side, targets[side], pitch[side], floor_normals[side])
+		if prone > 0.0:
+			_lower_leg(side, targets[side], prone)
+		else:
+			_leg(side, targets[side], pitch[side], floor_normals[side])
 		var swing := -cos(cadence + side * PI - 0.22)
 		var front := lerpf(28.0, 46.0, run) + 5.0 * sprint
 		var rear := lerpf(29.0, 54.0, run) + 22.0 * sprint
@@ -379,12 +386,20 @@ func ground(
 		var running_flex := lerpf(39.0 - 10.0 * sprint, 76.0 + 6.0 * sprint, smoothstep(-1.0, 0.87, swing))
 		var flex := lerpf(14.0, running_flex, run * effort) + 11.0 * _crouch + 16.0 * tuck
 		_arm(side, upper_arm + raise, flex, 0.16 + 0.20 * tuck)
-		var curl := 22.0 * (1.0 - smoothstep(0.02, 0.18, _speed)) if _uses_trial_skin else 12.0 + 22.0 * run * effort
+		var curl := 12.0 + 22.0 * run * effort + 20.0 * _drive
 		_fingers(side, lerpf(curl, 28.0, _air))
 	var flight_strength := 1.0 - 0.38 * smoothstep(0.25, 0.62,
 		control.flight_age) if control.flight == Locomotion.Flight.DOUBLE_JUMP else 1.0
-	_apply_clip(RunnerClip.LEGS, flight_strength)
+	# Keep both shoes on the procedural supports while crouched.
+	_apply_clip(RunnerClip.LEGS, flight_strength * (1.0 - _crouch))
 	_apply_clip(RunnerClip.ARMS, flight_strength)
+	if _crouch > 0.0:
+		_balance_low_arms(prone, effort)
+	elif _drive > 0.0:
+		for side in 2:
+			var arm := _arms[side]
+			var forearm := (_pose(arm[2]).origin - _pose(arm[1]).origin).normalized()
+			_align_palm(side, forearm, 0.72 * _drive, Vector3(0.0, forearm.z, -forearm.y))
 	var relaxing := _clips.action == &"idle" and grounded and stance < 0.02
 	_idle_hand_weight = move_toward(_idle_hand_weight, float(relaxing), delta / 0.17)
 	if _idle_hand_weight > 0.0:
@@ -395,7 +410,7 @@ func ground(
 		var ascent := clampf(body.velocity.y / Locomotion.TAKEOFF, -1.0, 1.0) if not grounded else -jump_load
 		_arm_ascent = lerpf(_arm_ascent, ascent, 1.0 - exp(-15.0 * delta))
 		_balance_jump_arms(smoothstep(0.0, 1.0, _flight_arm_weight), run * effort)
-	if not direct_run and _clips.weight > 0.0 and grounded and prone < 0.12:
+	if _level_run < 1.0 and _clips.weight > 0.0 and grounded and _crouch < 1.0:
 		_apply_ground_contacts(targets, pitch, floor_normals, profile.y, stairs)
 	_settle_support_toe(grounded and stance < 0.02 and _stairs_direction == 0
 		and _clips.action in [&"walk", &"jog"] and absf(heading_error) < 0.22, delta)
@@ -405,6 +420,8 @@ func ground(
 		_pivot_blend = 0.0
 	_blend_transition(delta)
 	if grounded:
+		if prone == 0.0 and (_crouch > 0.0 or _clips.transitioning() or _clips.action == &"land"):
+			_clear_shoes()
 		# Start guiding the ankles as soon as the probe sees the flight,
 		# including the last flat stride before the capsule crosses the edge.
 		_follow_tread(absf(travel.y) > 0.002 or absf(stair_grade) > 0.025, delta)
@@ -483,6 +500,21 @@ func _turn_step(heading_error: float, delta: float) -> void:
 		_orient(joints[2], ankle.basis.get_rotation_quaternion().slerp(neutral, 0.75 * _pivot_blend))
 
 
+# Interpolated joint angles can push a swinging shoe below both source
+# poses. Raise just that shoe to its sole height before limiting tread travel.
+func _clear_shoes() -> void:
+	for side in 2:
+		var leg := _legs[side]
+		var ankle := _pose(leg[2])
+		var floor_height := _feet[side].floor_y - _facing.global_position.y if _feet[side].has_floor else 0.0
+		var clearance := minf(ankle.origin.y - _boot_height[side],
+			_pose(leg[3]).origin.y - _global_rest[leg[3]].origin.y)
+		if clearance < floor_height - 0.001:
+			var pole := _pose(leg[1]).origin - _pose(leg[0]).origin
+			_solve(leg, ankle.origin + Vector3.UP * (floor_height - clearance), pole)
+			_orient(leg[2], ankle.basis.get_rotation_quaternion())
+
+
 func _follow_tread(changing_height: bool, delta: float) -> void:
 	_terrain_time = 0.24 if changing_height else maxf(0.0, _terrain_time - delta)
 	for side in 2:
@@ -528,8 +560,12 @@ func begin_climb_transfer() -> void:
 	_capture_transition()
 
 
+func climb_hand_height() -> float:
+	return _global_rest[_arms[0][0]].origin.y - 0.02
+
+
 func climb(foot_holds: Array[Vector3], hand_holds: Array[Vector3], at_top: float, delta: float,
-		on_wall: bool, clip: StringName, phase: float, travel_rate: float) -> void:
+		clip: StringName, phase: float, travel_rate: float, lip_height: float = INF) -> void:
 	if _climb == 0.0:
 		_moving = false
 		_settle_age = 1.0
@@ -547,36 +583,65 @@ func climb(foot_holds: Array[Vector3], hand_holds: Array[Vector3], at_top: float
 	_landing = 0.0
 	_landing_age = 1.0
 	var inverse := _facing.global_transform.affine_inverse()
+	# Keep the weight over the lip when the wrists release. The hand
+	# targets rise again before the trailing foot reaches the deck.
+	var on_ledge := is_finite(lip_height)
 	var support := 0.0
-	if on_wall:
-		var grip := inverse * hand_holds[0]
-		support = (1.0 - smoothstep(0.35, 1.26, grip.y)) * (1.0 - at_top)
+	var transfer := 0.0
+	if on_ledge:
+		support = (1.0 - smoothstep(0.35, 1.26, lip_height)) * (1.0 - at_top)
+		transfer = (1.0 - smoothstep(0.0, 0.57, lip_height)) * (1.0 - at_top)
 	var loop := clip != &"mantle"
 	if loop:
+		# Wall descent reuses the ascent take with reversed source time.
+		if (clip == &"wall-down" and _clips.action == &"wall-up") \
+				or (clip == &"wall-up" and _clips.action == &"wall-down"):
+			_climb_clip_phase = 1.0 - _climb_clip_phase
 		_climb_clip_phase = fposmod(_climb_clip_phase + travel_rate * delta / _clips.period(clip, 1.0), 1.0)
 		phase = _climb_clip_phase
 	_clips.sample(clip, phase, loop, delta)
-	var shift := Vector3(0.0, -0.08 - 0.30 * support, 0.015 + 0.10 * support)
-	_torso(shift * _climb, (11.0 + 32.0 * support) * _climb, 0.0, 0.0)
-	_apply_clip(RunnerClip.TORSO, 0.40 if on_wall else 0.22)
-	_apply_clip(RunnerClip.LEGS, 0.7)
-	_apply_clip(RunnerClip.ARMS, 0.7)
-	if on_wall and support > 0.0 and _clips.uses_roster_motions():
-		_fit_ledge_reach(hand_holds, inverse, at_top, support)
+	var shift := Vector3(0.0, -0.08 - 0.30 * support, 0.015 + 0.10 * support + 0.15 * transfer)
+	var lean := 14.0 + 29.0 * support
+	if not on_ledge:
+		# Transfer weight toward the supporting leg while the other rises.
+		shift.x = clampf((foot_holds[1].y - foot_holds[0].y) * 0.10, -0.024, 0.024) * (1.0 - at_top)
+		# Reach around a curved trunk or over trim without extending the forearm.
+		var depth := maxf((inverse * hand_holds[0]).z, (inverse * hand_holds[1]).z)
+		lean += 9.0 * smoothstep(0.37, 0.48, depth)
+	_torso(shift * _climb, lean * _climb, 0.0, 0.0)
+	_apply_clip(RunnerClip.TORSO, 0.40 if on_ledge else 0.22)
+	_apply_clip(RunnerClip.LEGS, 0.35)
+	_apply_clip(RunnerClip.ARMS, 0.45)
+	_lean(lean * _climb)
+	if on_ledge and support > 0.0 and _clips.uses_roster_motions():
+		_fit_ledge_reach(hand_holds, inverse, at_top, support * smoothstep(0.05, 0.44, lip_height))
 	for side in 2:
 		var sign_value := 1.0 if side == 0 else -1.0
 		var ankle := _global_rest[_legs[side][2]].origin
 		var foot := inverse * foot_holds[side]
-		var toe_brace := 0.0 if on_wall else _climb * (1.0 - at_top)
+		var toe_brace := 0.0 if on_ledge else _climb * (1.0 - at_top)
 		foot.y += _boot_height[side] + 0.039 * toe_brace
-		_leg(side, ankle.lerp(foot, _climb), 17.0 * toe_brace, Vector3.UP)
+		foot = _climb_reach(_legs[side], ankle.lerp(foot, _climb))
+		# A fixed forward pole flips when the lifted shoe passes hip height.
+		# Rotate the bend plane with the reach and open the knee beside the body.
+		var reach := (foot - _pose(_legs[side][0]).origin).normalized()
+		var knee := reach.cross(Vector3.RIGHT) + Vector3.RIGHT * sign_value * 0.64
+		_leg(side, foot, 17.0 * toe_brace, Vector3.UP, knee)
 		var joints := _arms[side]
 		var hand := inverse * hand_holds[side]
 		hand.y -= 0.026 * (1.0 - at_top)
 		var neutral := Vector3(sign_value * 0.15, 0.87, 0.04)
-		var bend := Vector3(sign_value * 0.54, -1.0, -0.3)
-		var bent_arm := (_pose(joints[1]).origin - _pose(joints[0]).origin).normalized()
-		_solve(joints, neutral.lerp(hand, _climb), bend.lerp(bent_arm, _clips.weight * 0.47))
+		var bend := Vector3(sign_value * 0.70, -1.0, -0.45)
+		var wrist := _climb_reach(joints, neutral.lerp(hand, _climb))
+		if on_ledge:
+			# As the body passes the wrist, turn the elbow from below the
+			# grip to behind it without passing through a straight pole.
+			var toward := (wrist - _pose(joints[0]).origin).normalized()
+			bend = Vector3.RIGHT.cross(toward) + Vector3.RIGHT * sign_value * 0.8
+		else:
+			var bent_arm := (_pose(joints[1]).origin - _pose(joints[0]).origin).normalized()
+			bend = bend.lerp(bent_arm, _clips.weight * 0.20)
+		_solve(joints, wrist, bend)
 		var forearm := _pose(joints[2]).origin - _pose(joints[1]).origin
 		_aim(joints[2], joints[3], forearm.normalized().lerp(Vector3(0.0, 0.56, 0.82), _climb * (1.0 - at_top)))
 		_fingers(side, lerpf(12.0, 38.0, _climb * (1.0 - at_top)))
@@ -584,6 +649,19 @@ func climb(foot_holds: Array[Vector3], hand_holds: Array[Vector3], at_top: float
 	_blend_transition(delta)
 	_finish()
 	_tail.step(_phase, Locomotion.Gait.WALK, 0.0, 0.0, 14.0, delta)
+
+
+func _climb_reach(joints: PackedInt32Array, target: Vector3) -> Vector3:
+	# Ease the last few centimetres of extension to avoid locking straight
+	# for one frame as the next hand or boot takes the load.
+	var start := _pose(joints[0]).origin
+	var toward := target - start
+	var length := _length(joints[0], joints[1]) + _length(joints[1], joints[2]) - 0.002
+	var ease := length * 0.065
+	var excess := toward.length() - (length - ease)
+	if excess <= 0.0:
+		return target
+	return start + toward.normalized() * (length - ease * exp(-excess / ease))
 
 
 func _fit_ledge_reach(hand_holds: Array[Vector3], inverse: Transform3D, at_top: float, support: float) -> void:
@@ -668,6 +746,40 @@ func _profile(speed: float) -> Vector4:
 	return JOG.lerp(SPRINT, smoothstep(JOG_SPEED, SPRINT_SPEED, speed))
 
 
+# Fold through the knees on the way down and retrace the same contacts on
+# the way up. Blending incompatible prone and rise knee rotations can flip
+# the shin when their local axes pass through opposite directions.
+func _lower_leg(side: int, target: Vector3, amount: float) -> void:
+	var leg := _legs[side]
+	var thigh := _pose(leg[0]).origin
+	var span := _length(leg[0], leg[1]) + _length(leg[1], leg[2])
+	var boot := target
+	boot.z = lerpf(target.z, thigh.z - span * 0.966, amount) - 0.040 * sin(PI * amount)
+	boot.y += 0.052 * amount + 0.10 * sin(PI * amount)
+	var reach := (boot - thigh).normalized()
+	var outward := 1.0 if side == 0 else -1.0
+	var pole := reach.cross(Vector3.RIGHT) + Vector3.RIGHT * outward * (0.12 + 1.12 * sin(PI * amount))
+	_leg(side, boot, 108.0 * amount, Vector3.UP, pole)
+
+
+func _balance_low_arms(prone: float, effort: float) -> void:
+	# Keep the hands outside the knees, then brace near the shoulders.
+	# The same targets work when the player reverses partway through.
+	for side in 2:
+		var arm := _arms[side]
+		var outward := 1.0 if side == 0 else -1.0
+		var span := _length(arm[0], arm[1]) + _length(arm[1], arm[2])
+		var swing := sin(TAU * _phase + side * PI) * effort
+		var shoulder := _pose(arm[0]).origin
+		var wrist := _pose(arm[2]).origin
+		var balance := shoulder + Vector3(outward * 0.12, -0.70, 0.46 + 0.14 * swing) * span
+		var brace := Vector3(shoulder.x + outward * 0.04, 0.075, shoulder.z + span * 0.36)
+		var target := balance.lerp(brace, prone)
+		_solve(arm, wrist.lerp(target, _crouch * (0.60 + 0.40 * prone)), Vector3(outward * 0.55, -0.6, -1.0))
+		var forearm := _pose(arm[2]).origin - _pose(arm[1]).origin
+		_aim(arm[2], arm[3], forearm.normalized().lerp(Vector3.BACK, prone))
+
+
 func _ground_foot(
 	body: CharacterBody3D, side: int, profile: Vector4, stride: float, blend: float, tuck: float,
 	targets: Array[Vector3], pitches: Array[float], normals: Array[Vector3]
@@ -679,7 +791,7 @@ func _ground_foot(
 	var foot_phase := fposmod(_phase + side * 0.5, 1.0)
 	var stance := profile.y
 	var rest := _global_rest[_legs[side][2]].origin
-	var neutral := Vector3(rest.x + sign_value * (0.015 + 0.035 * _crouch), 0.0, rest.z)
+	var neutral := Vector3(rest.x + sign_value * 0.015, 0.0, rest.z)
 	var excursion := stride * stance * 0.5
 	var neutral_world := transform * neutral
 	var pivot := smoothstep(0.30, 0.86, absf(_turn))
@@ -772,58 +884,6 @@ func _ground_foot(
 	normals.append(normal)
 
 
-func _sample_ground_action(gait: StringName, stance: float, control: Locomotion,
-		grounded: bool, heading_error: float, delta: float) -> void:
-	_clip_clock += delta
-	var name := gait if _speed > 0.16 else &"idle"
-	var phase := _phase if name == gait else _clip_clock / _clips.period(name, 2.0)
-	var loop := true
-	_turn_time += delta
-	if grounded and stance < 0.08 and absf(heading_error) > 1.18 and _speed > 0.75 and _turn_time > 0.55:
-		_turn_action = &"turn-left" if heading_error > 0.0 else &"turn-right"
-		_turn_time = 0.0
-	if not grounded or control.flight == Locomotion.Flight.LOAD:
-		match control.flight:
-			Locomotion.Flight.LOAD:
-				name = &"jump"
-				phase = _clips.jump_takeoff_phase() * (1.0 - control.load_left / Locomotion.LOAD_TIME)
-			Locomotion.Flight.JUMP:
-				name = &"jump"
-				phase = lerpf(_clips.jump_takeoff_phase(), 1.0, clampf(control.flight_age / 0.96, 0.0, 1.0))
-			Locomotion.Flight.DOUBLE_JUMP:
-				name = &"double-jump"
-				phase = lerpf(0.19, 1.0, clampf(control.flight_age / 0.52, 0.0, 1.0))
-			_:
-				name = &"land"
-				phase = 0.0
-		loop = false
-	elif _landing_age < 0.27 and _landing > 0.0 and stance < 0.05:
-		name = &"land"
-		phase = _landing_age / 0.27
-		loop = false
-	elif stance > 1.02:
-		name = &"prone"
-		phase = clampf((stance - 1.0) * 1.08, 0.0, 0.98)
-		if _was_prone and _clips.uses_roster_motions() and _clips.has(&"rise") and (
-				stance < _last_stance or (is_equal_approx(stance, _last_stance) and _clips.action == &"rise")):
-			name = &"rise"
-			phase = clampf(2.0 - stance, 0.0, 1.0)
-		loop = false
-		_was_prone = true
-	elif stance > 0.02:
-		name = &"squat"
-		phase = stance * 0.85
-		loop = false
-	elif _turn_time < 0.31 and _clips.has(_turn_action):
-		name = _turn_action
-		phase = _turn_time / 0.31
-		loop = false
-	if stance <= 0.001:
-		_was_prone = false
-	_last_stance = stance
-	_clips.sample(name, phase, loop, delta)
-
-
 func _apply_clip(bones: Array, strength: float = 1.0) -> void:
 	if _clips.weight <= 0.0:
 		return
@@ -900,7 +960,7 @@ func _apply_ground_contacts(targets: Array[Vector3], pitch: Array[float],
 		support = maxf(support, stairs * 0.72)
 		if _clips.action in [&"turn-left", &"turn-right"]:
 			support *= 1.0 - smoothstep(0.28, 0.85, absf(_turn))
-		var weight := support * _clips.weight * (1.0 - _level_walk)
+		var weight := support * _clips.weight * (1.0 - maxf(_level_walk, _level_run))
 		if weight < 0.001:
 			continue
 		var joints := _legs[side]
@@ -968,9 +1028,8 @@ func _torso(shift: Vector3, lean: float, yaw: float, bank: float) -> void:
 	_spin(&"Chest", Vector3(breath, -yaw * 0.85 + _look_yaw * 0.13, bank * 0.32))
 	_spin(&"Neck", Vector3(-lean * 0.27, _turn * 4.0 + _look_yaw * 0.18, -bank * 0.5))
 	_spin(&"Head", Vector3(-lean * 0.33, _turn * 3.0 + _look_yaw * 0.24, -bank * 0.33))
-	if not _uses_trial_skin:
-		for side in SIDES:
-			_spin(StringName("Ear_01_" + side), Vector3(sin(_clock * 5.0 - _phase * TAU) * 2.8, 0.0, bank * 0.18))
+	for side in SIDES:
+		_spin(StringName("Ear_01_" + side), Vector3(sin(_clock * 5.0 - _phase * TAU) * 2.8, 0.0, bank * 0.18))
 
 	_lean(lean)
 
@@ -990,10 +1049,10 @@ func _lean(lean: float) -> void:
 	_orient(waist_index, Quaternion(Vector3.RIGHT, adjustment) * waist.basis.get_rotation_quaternion())
 
 
-func _leg(side: int, target: Vector3, pitch: float, normal: Vector3) -> void:
+func _leg(side: int, target: Vector3, pitch: float, normal: Vector3, pole := Vector3.ZERO) -> void:
 	var joints := _legs[side]
 	var sign_value := 1.0 if side == 0 else -1.0
-	_solve(joints, target, Vector3(sign_value * 0.12, 0.02, 1.0))
+	_solve(joints, target, Vector3(sign_value * 0.12, 0.02, 1.0) if pole.is_zero_approx() else pole)
 	var foot_basis := Quaternion(Vector3.UP, normal) * Quaternion(Vector3.RIGHT, deg_to_rad(pitch))
 	_orient(joints[2], foot_basis * _global_rest[joints[2]].basis.get_rotation_quaternion())
 	_spin(StringName("Toe_" + SIDES[side]), Vector3(-0.24 * maxf(pitch, 0.0), 0.0, 0.0))

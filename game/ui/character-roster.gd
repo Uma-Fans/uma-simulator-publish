@@ -1,7 +1,8 @@
 extends RefCounted
 
-const Runner := preload("res://game/runner/runner.gd")
-const MODEL_FOLDER := "res://art/characters"
+# 统一扫描 art/characters/*.glb，提供角色路径列表与中英文显示名映射。
+const RunnerClip := preload("res://game/runner/pose/runner-clip.gd")
+const MODEL_FOLDER := RunnerClip.CHARACTERS_DIR
 const DISPLAY_NAMES := {
 	"mayano-top-gun-halloween": "Mayano Top Gun (Halloween)",
 	"meisho-doto-halloween": "Meisho Doto (Halloween)",
@@ -13,10 +14,6 @@ const DISPLAY_NAMES := {
 
 static func paths() -> Array[String]:
 	var installed: Array[String] = []
-	for special_week in [Runner.LOCAL_CHARACTER, Runner.FULL_CHARACTER]:
-		if ResourceLoader.exists(special_week, "PackedScene"):
-			installed.append(special_week)
-			break
 	var files := ResourceLoader.list_directory(MODEL_FOLDER)
 	files.sort()
 	for file in files:
@@ -30,7 +27,5 @@ static func paths() -> Array[String]:
 static func display_name(path: String) -> String:
 	if path.is_empty():
 		return TranslationServer.translate("Runner proxy")
-	if path == Runner.LOCAL_CHARACTER or path == Runner.FULL_CHARACTER:
-		return TranslationServer.translate("Special Week")
 	var slug := path.get_file().get_basename()
 	return TranslationServer.translate(DISPLAY_NAMES.get(slug, slug.capitalize()))

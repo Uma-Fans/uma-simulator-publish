@@ -1,7 +1,9 @@
 extends Node3D
 
+# 校园门扇交互系统：基于 interior-access.json 在入口双开门与宿舍 48 间单开门位置生成可旋转门扇，
+# 并向玩家提供就近开/关门提示（E 键）。
 const Door := preload("res://game/campus/swing-door.gd")
-const PLAN := preload("res://art/campus/interior-access.json")
+const PLAN := preload("res://art/campus/data/interior-access.json")
 const REACH := 2.1
 const BEDROOM_DOORS := " open bedroom doors"
 const FRAME_COLOR := Color("#604032")

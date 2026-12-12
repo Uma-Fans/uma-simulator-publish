@@ -1,5 +1,7 @@
 extends Node3D
 
+# 9 人两圈竞速赛总控：在训练跑道起跑线接管玩家，生成 8 名带独立策略的 AI 对手并分配 1~9 号闸位；
+# 负责每帧配速推进、对手超车/避让 AI、越界拉回、完赛计时与结果界面切换。
 const Music := preload("res://game/app/background-music.gd")
 const Preferences := preload("res://game/app/game-preferences.gd")
 const Course := preload("res://game/race/race-course.gd")

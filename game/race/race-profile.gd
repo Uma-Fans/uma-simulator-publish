@@ -1,5 +1,7 @@
 extends RefCounted
 
+# 参赛角色属性卡：按模型 slug 映射 5 维基础面板（速度/耐力/力量/根性/智力）及跑法、场地、距离适性，
+# 未收录角色或代理模型使用稳定的默认学院模板。
 # Five-star initial stats, running style grades (Front/Pace/Late/End), Turf/Dirt and Sprint.
 # Source: umamusu.wiki trainee cards. Outfit slugs identify the local roster models.
 const CARDS := {
@@ -61,8 +63,6 @@ var sprint: String
 
 func _init(path: String, title: String) -> void:
 	var key := path.get_file().get_basename()
-	if key == "special-week-trial":
-		key = "special-week"
 	var identity := title if key.is_empty() else key
 	var stats: Array = CARDS.get(key, ACADEMY_BUILDS[identity.hash() % ACADEMY_BUILDS.size()])
 	speed = stats[0]

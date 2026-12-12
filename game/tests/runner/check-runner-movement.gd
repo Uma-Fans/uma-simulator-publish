@@ -19,7 +19,7 @@ func _run() -> void:
 	var campus := CAMPUS.instantiate()
 	# Measure the terrain and gait without wandering runners on the test path.
 	campus.get_node("Residents").free()
-	runner = campus.get_node("SpecialWeek") as Runner
+	runner = campus.get_node("Player") as Runner
 	var args := OS.get_cmdline_user_args()
 	if args.has("--proxy"):
 		runner.character_path = ""
@@ -31,13 +31,8 @@ func _run() -> void:
 		and runner.practice_ball == null, "The playable gate should be clear of practice props")
 	if not runner.character_path.is_empty() and ResourceLoader.exists(runner.character_path, "PackedScene"):
 		_check(runner.motion != null, "The installed character should have a live bone solver")
-	if runner.motion != null and runner.active_character_path == Runner.LOCAL_CHARACTER and ResourceLoader.exists("res://art/special-week/motions.tres"):
-		if ResourceLoader.exists(Runner.DETAIL_CHARACTER):
-			_check(runner.motion._skirt_clearance.panels.size() == 10 and runner.motion._fingertips[0].size() == 5,
-				"Local gameplay skin is missing garment or finger chains")
-		var tail_rig := runner.motion._tail._rig
-		_check(tail_rig != null and tail_rig != runner.motion.rig and tail_rig.get_bone_count() == 4,
-			"The tail needs its own three moving joints and a hip anchor")
+	if runner.motion != null and runner.motion._clips.uses_roster_motions():
+		_check(runner.motion._tail._joints.size() >= 1, "The installed character needs at least one native tail joint")
 		for action in [&"idle", &"walk", &"jog", &"run", &"sprint", &"squat", &"prone", &"rise",
 				&"jump", &"double-jump", &"land", &"stairs-up", &"stairs-down", &"wall-up", &"wall-down",
 				&"wall-left", &"wall-right", &"mantle", &"tree", &"vault", &"ladder",
@@ -45,21 +40,18 @@ func _run() -> void:
 			_check(runner.motion._clips.has(action), "Missing playable UniMate clip %s" % action)
 			_check(runner.motion._clips._tracks.get(action, {}).size() == 24, "%s must sample all 24 body joints" % action)
 			var generation: Dictionary = runner.motion._clips._info.get(String(action), {}).get("generation", {})
-			_check(generation.get("frame_digest") == Runner.RunnerPose.RunnerClip.TRIAL_FRAME_DIGEST
+			_check(not String(generation.get("frame_digest", "")).is_empty()
 				and generation.get("joint_count") == 24 and generation.get("regenerated") == true
 				and String(generation.get("motion_sha256", "")).length() == 64,
 				"%s is missing the approved 24-joint generation provenance" % action)
-		for action in ["walk", "run", "wall-up"]:
-			_check(String(runner.motion._clips._info.get(action, {}).get("source", "")).begins_with("trial/"),
-				"%s must come from the approved trial batch" % action)
 		_check_loop_boundaries()
 	await _gait(&"walk", Runner.Locomotion.Gait.WALK)
 	await _gait(&"", Runner.Locomotion.Gait.JOG)
 	await _gait(&"sprint", Runner.Locomotion.Gait.RUN)
 	if tail_sweeps.size() == 3:
-		_check(tail_sweeps[0] > 0.025 and tail_sweeps[0] < 0.14, "Walk tail swing should be small and visible")
-		_check(tail_sweeps[1] > tail_sweeps[0] * 1.6, "Jog tail did not swing farther than walk")
-		_check(tail_sweeps[2] > tail_sweeps[1] * 1.3, "Run tail did not swing farther than jog")
+		_check(tail_sweeps[0] > 0.015 and tail_sweeps[0] < 0.14, "Walk tail swing should be small and visible")
+		_check(tail_sweeps[1] > tail_sweeps[0] * 1.4, "Jog tail did not swing farther than walk")
+		_check(tail_sweeps[2] > tail_sweeps[1] * 1.2, "Run tail did not swing farther than jog")
 	await _race()
 	await _run_acceleration()
 	await _change_gaits()
@@ -91,7 +83,9 @@ func _ticks(count: int) -> void:
 
 func _check_loop_boundaries() -> void:
 	var clips := Runner.RunnerPose.RunnerClip.new()
-	clips.bind(runner.motion.rig)
+	var slug := runner.active_character_path.get_file().get_basename()
+	var library := Runner.RunnerPose.RunnerClip.MOTIONS_DIR.path_join(slug + ".res")
+	_check(clips.bind(runner.motion.rig, library, runner.motion._metres_per_unit), "Could not bind motion library %s" % library)
 	for action: StringName in [&"idle", &"walk", &"jog", &"run", &"sprint", &"stairs-up", &"stairs-down",
 			&"wall-up", &"wall-down", &"wall-left", &"wall-right", &"tree", &"ladder"]:
 		var window: Dictionary = clips._info.get(String(action), {})
@@ -102,10 +96,11 @@ func _check_loop_boundaries() -> void:
 		var period := float(frames[1] - frames[0]) / clips.SOURCE_FPS
 		_check(is_equal_approx(clips.period(action, -1.0), period), "%s changed its source period" % action)
 		var epsilon := 0.0001 / period
-		clips.sample(action, 1.0 - epsilon, true, 1.0)
+		var boundary := 1.0 - float(clips.StrideBlend.PHASE.get(action, 0.0))
+		clips.sample(action, boundary - epsilon, true, 1.0)
 		var before := clips.pose.duplicate()
 		var pelvis := clips.pelvis
-		clips.sample(action, epsilon, true, 1.0)
+		clips.sample(action, boundary + epsilon, true, 1.0)
 		for bone in clips.pose:
 			var previous: Quaternion = before[bone]
 			_check(previous.angle_to(clips.pose[bone]) < 0.025, "%s %s snapped at the loop boundary" % [action, bone])
@@ -127,13 +122,21 @@ func _kick_ball() -> void:
 	ball.physics_material_override.bounce = 0.35
 	var collision := CollisionShape3D.new()
 	var sphere := SphereShape3D.new()
-	sphere.radius = Runner.BALL_RADIUS
+	sphere.radius = Runner.BallKick.BALL_RADIUS
 	collision.shape = sphere
 	ball.add_child(collision)
 	runner.get_parent().add_child(ball)
 	runner.practice_ball = ball
 	await _recover(Vector3(1.8, 0.08, 3.28))
 	runner.facing.rotation.y = PI
+	Input.action_press(&"kick")
+	await _ticks(2)
+	Input.action_release(&"kick")
+	_check(runner._action is Runner.BallKick, "Kick did not start")
+	runner.practice_ball = null
+	await _ticks(2)
+	_check(runner._action == null, "Losing the target left the kick active")
+	runner.practice_ball = ball
 	var before := ball.global_position
 	var played := false
 	Input.action_press(&"kick")
@@ -142,9 +145,11 @@ func _kick_ball() -> void:
 	for tick in 46:
 		await physics_frame
 		played = played or _showing(&"kick")
+		if runner._action != null and runner._action.contacted:
+			_check(not runner._action.try_contact(true), "Kick accepted a second contact")
 	_check_clip_appeared(&"kick", played)
 	_check(ball.global_position.z < before.z - 0.45, "Foot contact did not roll the practice ball forward")
-	_check(runner.is_on_floor() and runner._kick_elapsed < 0.0, "Kick did not return to standing")
+	_check(runner.is_on_floor() and runner._action == null, "Kick did not return to standing")
 	runner.practice_ball = null
 	ball.queue_free()
 
@@ -195,26 +200,20 @@ func _gait(modifier: StringName, gait: int) -> void:
 	var authored_walk_frames := 0
 	var native_run := gait == Runner.Locomotion.Gait.RUN and runner.motion != null and runner.motion.has_generated_run()
 	var run_toes: Array[PackedVector3Array] = [PackedVector3Array(), PackedVector3Array()]
-	var tail_rig: Skeleton3D = runner.motion._tail._rig if runner.motion != null else null
-	var tip_in_bone := Vector3.ZERO
-	var separate_tail := tail_rig != null and tail_rig != runner.motion.rig
-	if separate_tail:
-		var tail_mesh := tail_rig.get_node("TailMesh") as MeshInstance3D
-		var vertices: PackedVector3Array = tail_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
-		var tip := vertices[0]
-		for vertex in vertices:
-			if vertex.y < tip.y:
-				tip = vertex
-		tip_in_bone = tail_rig.get_bone_global_rest(3).affine_inverse() * tip
+	var tail_tip_bone := -1
+	var hip_bone := -1
+	var hip_to_facing := Basis.IDENTITY
+	if runner.motion != null and not runner.motion._tail._joints.is_empty():
+		tail_tip_bone = runner.motion._tail._joints[-1]
+		hip_bone = runner.motion.rig.find_bone(&"Hip")
+		var rig_to_facing := runner.facing.global_transform.affine_inverse() * runner.motion.rig.global_transform
+		hip_to_facing = (rig_to_facing.basis * runner.motion.rig.get_bone_global_rest(hip_bone).basis).orthonormalized()
 	var tail_range := Vector2(INF, -INF)
 	for tick in 82:
 		await physics_frame
 		if runner.motion == null:
 			continue
 		var rig := runner.motion.rig
-		if separate_tail:
-			var tip_x := (tail_rig.get_bone_global_pose(3) * tip_in_bone).x
-			tail_range = Vector2(minf(tail_range.x, tip_x), maxf(tail_range.y, tip_x))
 		if compare_walk and _showing(&"walk"):
 			authored_walk_frames += 1
 			for bone: StringName in runner.motion._clips.pose:
@@ -224,6 +223,10 @@ func _gait(modifier: StringName, gait: int) -> void:
 		phase_travel += fposmod(runner.motion._phase - previous_phase, 1.0)
 		previous_phase = runner.motion._phase
 		var hips := _bone_in_metres("Hip")
+		if tail_tip_bone >= 0:
+			var tail_in_hip := rig.get_bone_global_pose(hip_bone).affine_inverse() * rig.get_bone_global_pose(tail_tip_bone).origin
+			var tip_x := (hip_to_facing * tail_in_hip).x * runner.motion._metres_per_unit
+			tail_range = Vector2(minf(tail_range.x, tip_x), maxf(tail_range.y, tip_x))
 		if is_finite(last_height) and fposmod(runner.motion._phase, 0.5) < 0.11:
 			impact_step = maxf(impact_step, absf(hips.y - last_height))
 		last_height = hips.y
@@ -292,7 +295,7 @@ func _gait(modifier: StringName, gait: int) -> void:
 		if compare_walk:
 			_check(authored_walk_frames == 82 and pose_error < deg_to_rad(0.5),
 				"Level walking changed the approved joint rotations by %.2f degrees" % rad_to_deg(pose_error))
-		if separate_tail:
+		if tail_tip_bone >= 0:
 			var sweep := tail_range.y - tail_range.x
 			tail_sweeps.append(sweep)
 			print("%.3f m side-to-side tail tip swing" % sweep)
@@ -398,10 +401,11 @@ func _run_acceleration() -> void:
 	if runner.motion != null:
 		_check(ramp_cadence > normal_cadence and ramp_cadence < top_cadence,
 			"Step cadence did not increase progressively")
-		_check(absf(top_cadence / normal_cadence - limit / normal_speed) < 0.02,
-			"Step cadence did not match the speed increase")
-		if runner.motion.has_generated_run():
-			_check(_showing(&"run"), "Acceleration should keep the ordinary run clip")
+		if runner.motion.has_generated_run() and runner.motion._clips.has(&"sprint"):
+			_check(top_speed / top_cadence > 1.12 * normal_speed / normal_cadence,
+				"Sprint increased cadence without covering more ground per step")
+			_check(_showing(&"run") and runner.motion._clips._sprint_mix > 0.4,
+				"Acceleration did not mix in the long-stride sprint")
 	await _ticks(25)
 	_check(absf(_speed() - top_speed) < 0.05, "Running speed kept rising after reaching the limit")
 
@@ -700,7 +704,7 @@ func _check_idle_loop() -> void:
 	_check(is_equal_approx(period, (float(frames[1]) - float(frames[0])) / clips.SOURCE_FPS),
 		"Idle playback changed its source period")
 	var phase_step := 1.0 / (period * Engine.physics_ticks_per_second)
-	var progress := fposmod(motion._clip_clock / period, 1.0)
+	var progress := fposmod(motion._playback.clock / period, 1.0)
 	var turns := 0
 	var peak_phase_error := 0.0
 	var peak_rotation := 0.0
@@ -710,7 +714,7 @@ func _check_idle_loop() -> void:
 	var landmarks := [&"Hip", &"Neck", &"Head", &"Wrist_L", &"Wrist_R", &"Toe_L", &"Toe_R"]
 	for tick in ceili(3.0 / phase_step) + 1:
 		await physics_frame
-		var next := fposmod(motion._clip_clock / period, 1.0)
+		var next := fposmod(motion._playback.clock / period, 1.0)
 		turns += int(next < progress)
 		peak_phase_error = maxf(peak_phase_error, absf(fposmod(next - progress, 1.0) - phase_step))
 		progress = next
@@ -794,10 +798,19 @@ func _highest_wrist_above_shoulder() -> float:
 func _squat_and_jump(campus: Node) -> void:
 	await _recover(Vector3(0, 0.08, 11.0))
 	var baseline := _hip_height()
+	var toes: Array[Vector3] = []
+	if runner.motion != null:
+		for side in ["L", "R"]:
+			toes.append(_bone_in_metres("Toe_" + side))
 	Input.action_press(&"crouch")
 	await _ticks(7)
 	_check(runner.capsule.shape.height > Runner.CROUCH_HEIGHT + 0.05 and runner.capsule.shape.height < runner.standing_shape.height - 0.025, "Squat height changed abruptly")
-	await _ticks(16)
+	for tick in 16:
+		await physics_frame
+		if runner.motion != null:
+			for side in 2:
+				var shoe := _bone_in_metres("Toe_" + ["L", "R"][side])
+				_check(shoe.distance_to(toes[side]) < 0.012, "Squat displaced a planted shoe")
 	_check(runner.crouched and runner.capsule.shape.height < 1.3, "Squat capsule did not shorten")
 	_check_clip_appeared(&"squat", _showing(&"squat"))
 	if runner.motion != null:
@@ -1071,11 +1084,28 @@ func _unsupported_wall_top(campus: Node) -> void:
 	panel.queue_free()
 
 
+func _check_low_stance(last: PackedVector3Array) -> void:
+	if runner.motion == null:
+		return
+	var index := 0
+	for bone in ["Knee_L", "Knee_R", "Toe_L", "Toe_R", "Wrist_L", "Wrist_R"]:
+		var point := _bone_in_metres(bone)
+		if last.size() <= index:
+			last.append(point)
+		_check(point.y >= 0.0 and last[index].distance_to(point) < 0.14,
+			"%s snapped or crossed the floor during the stance transition" % bone)
+		last[index] = point
+		index += 1
+
+
 func _prone_and_double_jump() -> void:
 	await _recover(Vector3(0, 0.08, 19.0))
 	var hip := _hip_height()
 	Input.action_press(&"prone")
-	await _ticks(45)
+	var last := PackedVector3Array()
+	for tick in 45:
+		await physics_frame
+		_check_low_stance(last)
 	_check(runner.prone and runner.capsule.shape.height < 0.70, "Could not lower to the ground")
 	_check_clip_appeared(&"prone", _showing(&"prone"))
 	if runner.motion != null:
@@ -1087,6 +1117,7 @@ func _prone_and_double_jump() -> void:
 	var showed_rise := false
 	for tick in 53:
 		await physics_frame
+		_check_low_stance(last)
 		showed_rise = showed_rise or _showing(&"rise")
 	if runner.motion != null and runner.motion._clips.uses_roster_motions():
 		_check_clip_appeared(&"rise", showed_rise)

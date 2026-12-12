@@ -8,8 +8,8 @@ var failed := false
 
 
 func _initialize() -> void:
-	var build := Profile.new("special-week-trial.glb", "Special Week")
-	_check(build.speed == 102 and build.styles == "GAAC", "Special Week trial model lost her card")
+	var build := Profile.new("special-week.glb", "Special Week")
+	_check(build.speed == 102 and build.styles == "GAAC", "Special Week model lost her card")
 	var gold := Profile.new("gold-ship.glb", "Gold Ship")
 	var suzuka := Profile.new("silence-suzuka.glb", "Silence Suzuka")
 	_check(gold.preferred_style([0, 0, 0, 0]) == Pace.Strategy.END, "Gold Ship should close")

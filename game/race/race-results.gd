@@ -1,5 +1,6 @@
 extends Control
 
+# 比赛结果面板：采用原版赛马娘「着順」风格，展示金色冠军荣誉卡、9 人奖牌名次列表与“再来一局/返回赛道”操作。
 const Portraits := preload("res://game/ui/character-portraits.gd")
 const Style := preload("res://game/ui/meet-theme.gd")
 const Result := preload("res://game/race/race-result.gd")
@@ -26,86 +27,128 @@ func reveal(order: Array[Result]) -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(center)
-	var sheet := Style.column(10)
-	var panel := Style.panel(sheet, 858, 20)
+
+	var sheet := Style.column(12)
+	var badge := tr("%s  ·  2 laps") % tr(_mode)
+	var panel := Style.card("Race results", sheet, 880, 18, badge)
 	center.add_child(panel)
-	var header := Style.row(10)
-	sheet.add_child(header)
-	var title := Style.label("Race results", 35)
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_child(title)
-	header.add_child(Style.label(tr("%s  ·  2 laps") % tr(_mode), 17, Style.MUTED))
-	var columns := Style.row(12)
+
+	var columns := Style.row(16)
 	sheet.add_child(columns)
 	var winner := _winner(order[0])
 	columns.add_child(winner)
-	var scores := Style.column(3)
+
+	var scores := Style.column(5)
 	scores.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	columns.add_child(scores)
 	var headings := Style.row(8)
-	headings.add_child(Style.label("Place   Runner", 14, Style.MUTED))
+	headings.add_child(Style.label("Place   Runner", 13, Style.MUTED))
 	headings.add_spacer(false)
-	headings.add_child(Style.label("Total time", 14, Style.MUTED))
+	headings.add_child(Style.label("Total time", 13, Style.MUTED))
 	scores.add_child(headings)
+
 	var entries: Array[Control] = []
 	for index in order.size():
 		var cell := _row(order[index], index + 1)
 		scores.add_child(cell)
 		entries.append(cell)
 
-	var controls := Style.row(8)
+	var controls := Style.row(10)
 	controls.alignment = BoxContainer.ALIGNMENT_END
 	sheet.add_child(controls)
 	controls.add_child(Style.button("Back to track", _leave_action))
 	_retry = Style.button("Race again", _retry_action, true)
+	_retry.custom_minimum_size.x = 136
 	controls.add_child(_retry)
 	show()
 	_animate(dim, panel, winner, entries)
 
 
 func _winner(result: Result) -> PanelContainer:
-	var card := Style.column(8)
+	var card := Style.column(10)
 	card.alignment = BoxContainer.ALIGNMENT_CENTER
 	var block := PanelContainer.new()
-	block.custom_minimum_size.x = 236
-	block.add_theme_stylebox_override("panel", Style.box(Style.LAVENDER, Style.EDGE, 13, 11))
+	block.custom_minimum_size.x = 248
+	var skin := Style.box(Style.GOLD_SOFT, Style.GOLD, 16, 14)
+	skin.set_border_width_all(2)
+	skin.border_width_bottom = 4
+	block.add_theme_stylebox_override("panel", skin)
 	block.add_child(card)
-	var honour := Style.label("1st place", 22, Style.ACCENT)
-	honour.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(honour)
-	card.add_child(_photo(result.model, Vector2(204, 211)))
-	var winner_name := Style.label(result.title, 23)
+
+	card.add_child(Style.pill("1st place", Style.GOLD, Style.WHITE, Style.GOLD_DEEP))
+	card.add_child(Style.portrait_frame(_photo(result.model, Vector2(194, 202)), true))
+
+	var winner_name := Style.label(result.title, 22, Style.INK)
 	winner_name.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	winner_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	card.add_child(winner_name)
-	var time := Style.label(Result.clock(result.seconds), 26, Style.ACCENT)
+
+	var time_shell := PanelContainer.new()
+	var time_skin := Style.box(Style.WHITE, Style.GOLD, 0, 999)
+	time_skin.set_border_width_all(2)
+	time_skin.content_margin_left = 16
+	time_skin.content_margin_right = 16
+	time_skin.content_margin_top = 4
+	time_skin.content_margin_bottom = 4
+	time_shell.add_theme_stylebox_override("panel", time_skin)
+	var time := Style.label(Result.clock(result.seconds), 22, Style.GOLD_DEEP)
 	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	card.add_child(time)
+	time_shell.add_child(time)
+	card.add_child(time_shell)
 	return block
 
 
 func _row(result: Result, rank: int) -> PanelContainer:
 	var line := Style.row(9)
+	line.alignment = BoxContainer.ALIGNMENT_CENTER
 	line.custom_minimum_size.y = 32
-	var number := Style.label(str(rank), 17, Style.ACCENT)
-	number.custom_minimum_size.x = 28
+
+	var rank_bg := Style.WELL
+	var rank_fg := Style.TEXT
+	var rank_border := Style.EDGE
+	if rank == 1:
+		rank_bg = Style.GOLD
+		rank_fg = Style.WHITE
+		rank_border = Style.GOLD_DEEP
+	elif rank == 2:
+		rank_bg = Color("#AEB9C4")
+		rank_fg = Style.WHITE
+		rank_border = Color("#7E8B98")
+	elif rank == 3:
+		rank_bg = Color("#D68954")
+		rank_fg = Style.WHITE
+		rank_border = Color("#A55B2B")
+
+	var rank_badge := PanelContainer.new()
+	rank_badge.custom_minimum_size = Vector2(26, 26)
+	var r_skin := Style.box(rank_bg, rank_border, 0, 7)
+	r_skin.set_border_width_all(1)
+	rank_badge.add_theme_stylebox_override("panel", r_skin)
+	var number := Style.label(str(rank), 14, rank_fg)
 	number.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	line.add_child(number)
-	line.add_child(_photo(result.model, Vector2(32, 32)))
-	var runner := Style.label(result.title, 15)
+	number.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rank_badge.add_child(number)
+	line.add_child(rank_badge)
+
+	line.add_child(_photo(result.model, Vector2(30, 32)))
+	var runner := Style.label(result.title, 15, Style.INK if result.is_player else Style.TEXT)
 	runner.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	runner.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	line.add_child(runner)
 	if result.is_player:
-		line.add_child(Style.label("You", 13, Style.ACCENT))
-	var time := Style.label(Result.clock(result.seconds), 17)
+		line.add_child(Style.pill("You", Style.PINK, Style.WHITE))
+
+	var time := Style.label(Result.clock(result.seconds), 16, Style.INK)
 	time.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	time.custom_minimum_size.x = 80
 	line.add_child(time)
+
 	var cell := PanelContainer.new()
-	cell.add_theme_stylebox_override("panel", Style.box(
-		Style.MINT if result.is_player else (Color("#fff2d6") if rank == 1 else Color("#f8f5fd")),
-		Style.EDGE, 2, 5))
+	var row_bg := Style.TURF_SOFT if result.is_player else (Style.GOLD_SOFT if rank == 1 else Style.WHITE)
+	var row_border := Style.ACCENT if result.is_player else (Style.GOLD if rank == 1 else Style.EDGE)
+	var row_skin := Style.box(row_bg, row_border, 4, 9)
+	row_skin.set_border_width_all(2 if result.is_player else 1)
+	cell.add_theme_stylebox_override("panel", row_skin)
 	cell.add_child(line)
 	return cell
 

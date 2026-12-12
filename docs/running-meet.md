@@ -1,6 +1,6 @@
 # Running meet
 
-Choose a runner from the portrait roster, select **Enter Academy**, and follow the track signs to the training oval. At the white starting stripe, press **G** to open race entry. Pick **eight rivals**, choose **Grassland** or **Mudland**, select your running style, and press **Start race**. Click a portrait to toggle it. **Auto-fill** fills any open spots, and the field remembers your last picks while you stay on campus. **Solo practice** times one lap.
+Sign in or continue as a guest on the **Tracen Academy** login screen, then choose a runner from the portrait roster (reviewing her five stats and surface, sprint, and style aptitudes), select **Enter Academy**, and follow the track signs to the training oval. At the white starting stripe, press **G** to open race entry. Pick **eight rivals**, choose **Grassland** or **Mudland**, select your running style, and press **Start race**. Click a portrait to toggle it. **Auto-fill** fills any open spots, and the field remembers your last picks while you stay on campus. **Solo practice** times one lap.
 
 ## Racing controls
 
@@ -31,11 +31,11 @@ The primary oval has a 376.5 m centreline. One continuous tread covers the cours
 
 Each start and retry draws the player’s gate at random, from **1** on the inside to **9** on the outside. Rivals fill the other eight gates. Your gate number appears during the countdown. The race clock starts at **Go**. Each racer starts behind the stripe, and forward travel adds to their signed progress along the oval. Stepping off the course returns the runner to their last valid track position. The second full lap ends on a forward finish crossing. Position comes from finish time for completed racers and progress for racers still running. The player sees their own time while waiting for the field. After all nine runners cross the line, the results fade in, the winner portrait appears and the rows reveal each runner’s place and total time.
 
-The start/finish sign stands behind the inside rail, facing across the track. When included in the desktop package, `art/race/hishi-amazon-anime.png` displays the first-season Hishi Amazon illustration on the board with the start/finish label above it. The sign can also use the local `art/race/finish-amazon.png` image. With neither image installed, the label appears in the center of the board. [Official Hishi Amazon character page](https://anime-umamusume.jp/archive/1st/character/12.html) · [Desktop packaging](../README.md#desktop-packages)
+The start/finish sign stands behind the inside rail, facing across the track. When included in the desktop package, `art/race/hishi-amazon-anime.png` displays the first-season Hishi Amazon illustration on the board with the start/finish label above it. Without that image installed, the label appears in the center of the board. [Official Hishi Amazon character page](https://anime-umamusume.jp/archive/1st/character/12.html) · [Desktop packaging](../README.md#desktop-packages)
 
 ## Race music
 
-Race entry plays **1-05 · Cleats, Powerfully and Lightly**. The three-second countdown uses the closing phrase of **8-01 · Tokyo & Nakayama G1 Race**. At **Go**, `arc-race-bgm.mp3` takes over and loops until results. The results screen plays **8-10 · Tokyo & Nakayama Open Race** once. Cancel or leave a meet to return to the ambient playlist. A retry plays the countdown cue again. Race cues play 8 dB louder than the ambient playlist.
+Race entry plays **1-05 · Cleats, Powerfully and Lightly**. The three-second countdown uses the closing phrase of **8-01 · Tokyo & Nakayama G1 Race**. At **Go**, `arc-race-bgm.mp3` takes over and loops until results. The results screen plays **8-10 · Tokyo & Nakayama Open Race** once. Cancel or leave a meet to resume the ambient track at the point where it paused. A retry plays the countdown cue again. Race cues play 8 dB louder than the ambient playlist.
 
 Use these paths relative to the music folder when setting up the dedicated cues.
 

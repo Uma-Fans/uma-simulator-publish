@@ -1,7 +1,7 @@
 extends SceneTree
 
 const CAMPUS := preload("res://game/campus/campus-walk.tscn")
-const PLAN := preload("res://art/campus/interior-access.json")
+const PLAN := preload("res://art/campus/data/interior-access.json")
 const Runner := preload("res://game/runner/runner.gd")
 const FORWARD := &"move_forward"
 const INTERACT := &"interact_door"
@@ -18,7 +18,7 @@ func _initialize() -> void:
 func _check() -> void:
 	var scene := CAMPUS.instantiate()
 	root.add_child(scene)
-	runner = scene.get_node("SpecialWeek")
+	runner = scene.get_node("Player")
 	arm = runner.get_node("CameraArm")
 	doors = scene.get_node("Doors")
 

@@ -1,5 +1,7 @@
 extends RefCounted
 
+# 竞速配速与体力引擎：按 4 个赛段（前 1/6、中盘、终盘、最后 1/6）与 4 种跑法（领跑/跟前/居中/后追）
+# 计算速度上限、加速度、体力消耗（蓄力推速消耗 1.4x）及低于 18% 体力后的疲劳衰减与碰撞恢复。
 const Course := preload("res://game/race/race-course.gd")
 const Profile := preload("res://game/race/race-profile.gd")
 enum Strategy { FRONT, PACE, LATE, END }

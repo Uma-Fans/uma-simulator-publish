@@ -1,5 +1,6 @@
 package services.accounts.api
 
+// 登录校验消息（/api/loginaccount）：统一返回 401 避免暴露用户名是否存在，通过常量时间摘要比对完成认证。
 import cats.effect.IO
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}

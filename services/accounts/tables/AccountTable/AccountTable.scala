@@ -1,5 +1,6 @@
 package services.accounts.tables.AccountTable
 
+// accounts 表数据访问对象：封装预编译 SQL 与资源安全关闭，不向上层暴露 SQL 字符串。
 import cats.effect.IO
 import java.sql.Connection
 import scala.util.Using

@@ -1,6 +1,6 @@
 # Character movement
 
-Press **Tab** to switch between the 39 rigged models in the local installation. Special Week uses her approved library. Each of the other 38 characters loads a full movement library retargeted from its own generated body rig. [New-character movement guide](new-character-movement.md)
+Press **Tab** to switch between the 39 rigged models in the local installation. All 39 characters (including Special Week) load a unified 24-action movement library under `art/characters/motions/`, retargeted from their own generated body rigs. [New-character movement guide](new-character-movement.md)
 
 | Input | Movement |
 | --- | --- |
@@ -20,110 +20,80 @@ Approach a narrow barrier at a jog or run to vault it automatically. The control
 
 ## UniMate animation
 
-### Regenerated roster libraries
+### Unified roster libraries
 
-The reference-label batch produced 858 takes across 39 rigged characters. The roster packer verifies each take’s provenance and retargets 24 actions from 22 takes for each display rig. Jump and landing share a take, and wall descent reverses the ascent. The library supplies the pose for ground gaits, stance changes, jumps, stairs, wall and ladder traversal, vaulting and kicking. The capsule, terrain contacts and traversal targets still determine where the character moves. Sprint is archived in the library. Shift selects run in exploration. Race movement uses run automatically.
+The reference-label batch produced 858 takes across all 39 rigged characters (including Special Week). The unified packer (`game/tools/build-character-motions.gd`) verifies each take’s provenance and retargets 24 actions from 22 takes for each display rig into `art/characters/motions/<slug>.res`. Jump and landing share a take, and wall descent reverses the ascent. The library supplies the pose for ground gaits, stance changes, jumps, stairs, wall and ladder traversal, vaulting and kicking. The capsule, terrain contacts and traversal targets still determine where the character moves. Shift selects run in exploration. Races select it automatically. Accelerating beyond the base pace blends the longer sprint into the same stride.
 
-The selected character uses her UniMate run on level ground when running during exploration or racing. The packer retargets the 24 body rotations onto the full display rig and measures forward travel over the selected source frames. At normal running pace, the pose advances in elapsed seconds at the original 30 fps timing. The capsule uses the measured pace in the display rig’s scale, while the clip retains the pelvis movement within the stride.
+### From run to sprint
 
-In exploration and solo practice on level ground, holding the right mouse button ramps the target speed from the character’s base pace to the shared cap of 5.1 m/s over two seconds. Releasing the button eases back to the base pace in up to 0.75 seconds. The character keeps their authored stride and the controller scales the loop’s playback rate by the ratio of target speed to source pace. Characters with shorter strides take more steps per second to reach the same speed. At the cap, Special Week’s 0.533-second source cycle plays in about 0.411 seconds, or 4.87 steps per second. Stair, turn, collision and traversal rules still determine the achieved pace. In the two-lap meet, the same run gait follows the strategy, phase and character-specific pace. [Race controls and mechanics](running-meet.md#racing-controls)
+Holding the right mouse button raises the target from the character’s base run to **5.1 m/s** in two seconds on level ground in exploration and solo practice. Release to ease back in up to 0.75 s. The [two-lap meet](running-meet.md#racing-controls) sets its own caps. All three modes use the distance the capsule actually covered to drive the legs.
 
-All 38 local roster runs have a same-foot loop of 16 frame intervals, or 0.533 s at 30 fps. Their level-ground paces range from 3.38 to 4.25 m/s. The batch used Special Week’s run prompt, seed and initial noise, with the joint labels and noise channels matched to each target rig by bone name. Over the selected cycle, Silence Suzuka’s regenerated wrists travel 36 and 28 cm forward and back relative to the hip. Special Week’s approved take measures 35 and 27 cm over its cycle. [Build and verify roster motions](new-character-movement.md#5-install-the-generated-movement-library)
+Each character has a measured base speed and two full stride lengths. Each length equals the native speed times the period of its take. The shared [stride controller](../game/runner/pose/stride-blend.gd) assigns 80% of the extra speed to increasing reach, up to the recorded sprint stride. The rest increases step frequency.
 
-### Special Week’s approved library
-
-Special Week uses the approved trial’s 24 animated body joints. The local gameplay skin adds the original finger and skirt chains. The library contains 24 action clips or windows. Each has one rotation track for each body joint, including the head, toes, and hand attachments, plus the hip translation track. The gameplay controller poses the garment after the body animation and foot contacts. The checkpoint and FLAN-T5 encoder run locally on Apple Metal. [UniMate preprocessing guide](https://github.com/Friedrich-M/UniMate/tree/main/data_process/rig_preprocess) · [Released weights](https://huggingface.co/Linzhan/UniMate)
-
-The gameplay library is rebuilt from fresh inference on the trial skeleton for every selected take. Walk, run, and vertical wall climbing replay the approved trial prompts and seeds. Standing uses the relaxed arms take. The ordinary jump and landing use two windows from the same regenerated two-footed jump. Game gravity and collision govern the capsule in flight. Handholds, ladder rungs, and stair treads determine contact targets.
-
-Each looping selection records two corresponding source frames in `locomotion/picks.json`. Their time difference is one cycle. Ground paces come from the travel measured over that interval.
-
-| Gait | Source frames at 30 fps | Cycle | Steady pace |
-| --- | --- | --- | --- |
-| Walk | 3–44 | 41 frames · 1.367 s | 0.85 m/s |
-| Jog | 1–31 | 30 frames · 1.000 s | 1.57 m/s |
-| Run | 23–39 | 16 frames · 0.533 s | 3.93 m/s |
-| Sprint (archived take) | 20–39 | 19 frames · 0.633 s | 4.58 m/s |
-
-Special Week’s ordinary run clip has a measured 3.93 m/s base pace in exploration and timed laps. The archived sprint comes from the `sprint-long-strides` prompt in `sprint-straightaway`. The prompt reads “An object sprints at top speed on a flat track with long, rapid alternating strides.” The selected cycle covers 2.90 m of forward travel at its generated cadence. On the campus straight, the median torso lean is about 19° for sprint and 13° for run.
-
-The trial video and local weights live under `design/unimate/`. The sampler checks the original rig’s joint order, hierarchy, and rest pose before running. The replay keeps the original prompt order, seeds, and batch sizes, so the selected takes use the same inputs and frame windows. Unused batches of prompts consume their original noise draws without running the solver. The gameplay baker reads the specified replay directory and checks the raw sample hashes. The Godot packer requires fresh replay provenance, checks the baked clip hashes, and records the generation metadata in `art/special-week/motions.json`. Godot loads that library from `art/special-week/`. For fresh candidates on a prepared character rig, use the [movement batch in the new-character guide](new-character-movement.md#4-generate-the-movement-candidates-with-unimate).
-
-```sh
-replay_dir="$(mktemp -d "$PWD/design/unimate/locomotion/regenerated.XXXXXX")"
-(
-  set -e
-  cd design/unimate
-  for batch in review baseline refined contact gameplay sprint-straightaway relaxed jump-balance; do
-    PYTORCH_ENABLE_MPS_FALLBACK=1 MPLBACKEND=Agg .venv/bin/python locomotion/sample.py \
-      "$batch" --replay-selected "$replay_dir"
-  done
-  MPLBACKEND=Agg .rig-env/bin/python locomotion/bake.py --replay "$replay_dir"
-  .rig-env/bin/python locomotion/measure.py --output "$replay_dir/measurements.json" "$replay_dir"/baked/*/*.glb
-)
+```
+extra    = clamp(0.80 × (speed / base_speed − 1) × run_length, 0, sprint_length − run_length)
+mix      = extra / (sprint_length − run_length)
+phase   += horizontal_distance / (run_length + extra)
 ```
 
-```sh
-godot --headless --path . --script res://game/tools/build-motions.gd -- \
-  "$replay_dir/baked" art/special-week/motions.tres \
-  "$replay_dir/measurements.json" design/unimate/locomotion/picks.json
-godot --headless --path . --import
-```
+If the sprint is absent or shorter, the controller keeps the base stride. The pose adds up to 8° of forward pitch and counter-rotates the neck to keep the gaze ahead. The ordinary run keeps its original 16-frame interval at 30 fps. Input, acceleration, collision and race limits remain independent of animation playback.
 
-On first import, Godot may report that it detected the five trial textures as 3D textures. The message records the import settings Godot applied. The generated texture sidecars keep VRAM compression and mipmaps for later imports.
+| Local measurement at 60 Hz | Ordinary run | Full acceleration |
+| --- | ---: | ---: |
+| Special Week speed | 3.73 m/s | 5.10 m/s |
+| Distance per full left–right stride | 1.99 m | 2.57 m |
+| Peak fore–aft ankle separation | 0.795 m | 0.895 m |
+| Mean hip-to-neck angle from vertical | 15.4° | 26.3° |
 
-### Building the local finger and skirt rig
+### Phase and transitions
 
-The detail builder matches the vertices in the full local Special Week export to the trial export. It restores the original skin weights for 30 finger joints and 30 skirt joints on a separate gameplay copy. Standing uses a relaxed finger curl and turns the palms toward the thighs. At steady ground pace the fingers follow their wrists. The garment cycles use the same phase as their corresponding body clips, including the wrap between the final and first sample. The garment fitter writes offsets only for skirt joints.
+[Ground playback](../game/runner/pose/ground-playback.gd) chooses the clock for locomotion, turns, stance changes and flight. [Clip sampling](../game/runner/pose/runner-clip.gd) applies the following source phase offsets to the shared foot cycle. The run window is selected per bake. Use its packed report when checking alignment.
 
-Run these commands from the repository root after installing both local GLBs and the motion library. The sampler records actual gameplay poses, at a walk, jog and run. The fitter uses Blender’s triangle intersection queries on the outer panels, pleats and ruffle. The verifier compares the original and fitted skins under the same body poses and reports mean counts of intersecting triangle pairs. The closed underside fan is excluded from that metric. A count is a geometric contact measure and gives no penetration depth.
+| Take | Local source frames at 30 fps | Phase offset |
+| --- | --- | ---: |
+| Walk | 3–44 | −0.15 |
+| Jog | 1–31 | +0.18 |
+| Run | 35–51 | +0.18 |
+| Sprint | 20–39 | +0.93 |
 
-```sh
-pose_dir="$(mktemp -d)"
-design/unimate/.rig-env/bin/python design/unimate/locomotion/build_detail_skin.py
-godot --headless --path . --import
-godot --headless --path . --fixed-fps 60 --script res://game/tools/sample-skirt.gd -- "$pose_dir/base.jsonl"
-design/unimate/.rig-env/bin/python design/unimate/locomotion/fit_skirt.py "$pose_dir/base.jsonl"
-godot --headless --path . --fixed-fps 60 --script res://game/tools/sample-skirt.gd -- "$pose_dir/rendered.jsonl" --rendered
-design/unimate/.rig-env/bin/python design/unimate/locomotion/fit_skirt.py --verify "$pose_dir/rendered.jsonl"
-```
+A run frame pairs with a sprint frame three quarters of a cycle ahead, putting the same leg forward. Both gaits advance through a 0.19 s transition. Interrupting a fade starts from the mixed pose. The packer already removes forward travel from run. For walk, jog and sprint, the sampler subtracts horizontal travel separately from both sides of the seam **before** mixing poses. This prevents a previous clip’s metres of root travel from becoming a one-frame displacement on entry to run.
 
-The runner automatically selects the detail skin when installed. Some generated poses bring the fingers into the upper leg or shorts, leaving no space for cloth between those surfaces. Residual garment contacts are most frequent during walk and jog. A cloth-only fold tested on the same poses lifted part of the hem by 23 cm at 4% of the walk cycle and 14.5 cm at 22% of the jog cycle.
-
-### Reproducing the original UniMate trial
-
-The review batch uses the original `rig/cond.npy` and `rig/special_week_body.glb`. The sampler checks the canonical skeleton fingerprint, which covers joint order, hierarchy, and rest geometry as well as the 24 body joints. The skirt follows its inherited skin weights. Skirt, hair, and accessory bones have no generated channels.
-
-The batch reproduces two takes each of walk, run, jump, and climb in the original prompt order. It pins checkpoint step 150000, seed 10, guidance scale 3.0, and one case per batch. The regenerated motion arrays and baked review clips matched the originals byte for byte.
-
-```sh
-cd design/unimate
-PYTORCH_ENABLE_MPS_FALLBACK=1 MPLBACKEND=Agg .venv/bin/python locomotion/sample.py review
-MPLBACKEND=Agg .rig-env/bin/python locomotion/bake.py --review
-```
-
-Review outputs are under `design/unimate/locomotion/review/`. The regenerated motion arrays go in `reproduced/motions/` and the review GLBs in `reproduced-glb/`. The original preview is `design/unimate/UniMate Special Week trial.mp4`. The six retired source batches and their gameplay bakes were moved to the Trash after the new library was verified.
+Most joins span two source frames per side. Where a cropped take lacks the neighbouring samples, the sampler fades out the endpoint difference while continuing to move. Idle uses up to six neighbouring frames and keeps frames 8–37 at 30 fps (0.967 s). Source frame counts and file hashes stay unchanged. [Generation and retargeting](new-character-movement.md#4-generate-the-movement-candidates-with-unimate)
 
 ## Controller and contacts
 
 The runner owns the capsule and input. The `pose/` scripts fit the display rig and sample its clips. The `traversal/` scripts probe walls, ledges and barriers and compute climbing and vault targets. The campus scene connects the runner to the timed lap. The movement suite supplies its own ladder and ball for contact checks. [Code map](project-structure.md) · [Playable scene](../game/campus/campus-walk.tscn)
 
-- `runner-control.gd` selects the requested gait, tracks progress toward the shared running speed cap, brakes into sharp turns, and updates the visual gait from actual speed with hysteresis. The runner interpolates the target ground speed between the base pace and the cap. The authored run advances by scaled elapsed time. Procedural posing advances by ground displacement over the ordinary stride length.
-- `runner-clip.gd` samples the selected source frame interval. Most loops blend over two source frames at each end. Idle blends its body rotations and pelvis over up to six frames on either side of the join, using the nearby captured poses. It still repeats frames 8–37 over 29 frame intervals at 30 fps, or 0.967 s. Steady ground travel at the generated pace takes one source period. On stairs, walking advances one full left–right cycle per two measured tread depths. At higher speeds the base stride lengthens, with at least 0.56 seconds per cycle at ordinary running pace. Holding right mouse increases the rate of those strides while the tread spacing still sets their minimum length. Walls and ladders keep their generated pose periods during sustained travel. Jump, double jump, and pull-up use action progress.
-- `runner.gd` distinguishes repeated risers from isolated curbs by sampling floor heights along the requested heading. Input still selects the pace on stairs. Grade reduces the requested horizontal speed by up to 22% uphill and 17% downhill. On a measured descent, the downward sweep checks for a tread under the capsule center and under its rear half within the configured floor snap range. A deeper drop enters flight. The model and camera ease across individual treads, and the pose solver limits ankle and toe travel as feet change treads. `track-race.gd` tracks countdown and lap progress on the primary dirt oval.
+- `runner-control.gd` tracks the speed ramp, brakes into sharp turns and selects the visual gait with hysteresis. On stairs the stride covers at least two treads and lengthens with speed to avoid racing through the steps. Wall and ladder poses keep their generated periods at steady speed. The contact targets follow actual travel.
+- **Squat and prone.** The reference squat reaches the gameplay depth near frame 30. The solver lowers the pelvis by 40% of the hip-to-ankle span, shifts it back and guides both knees over planted shoes. A moving crouch takes shorter alternating steps and moves the arms for balance. Lowering takes 0.35 s per stage and rising takes 0.40 s. During a transition the solver checks the ankle and toe against the floor after blending, including a crouch entered at full sprint. Going prone and rising use a common leg path, with hand support, through the same clearance-checked squat.
+- **Climb and pull-up.** A diagonal hand and foot pair moves while the other pair holds. Wall and trunk contacts advance with each 0.43 m of signed travel per cycle. Stopping freezes the reach and reversing retraces it. Hand height follows each rig’s shoulders. Knee and elbow bend directions rotate with the limb to avoid flipping. At a ledge, the leading boot goes over first. The hips transfer over the lip as the hands release.
+- `runner.gd` distinguishes repeated risers from isolated curbs by sampling floor heights along the requested heading. Input still selects the pace on stairs. Grade reduces the requested horizontal speed by up to 22% uphill and 17% downhill. On a measured descent, the downward sweep checks for a tread under the capsule center and under its rear half within the configured floor snap range. A deeper drop enters flight. The model and camera ease across individual treads, and the pose solver limits ankle and toe travel as feet change treads. `practice-lap.gd` tracks countdown and lap progress on the primary dirt oval.
 - `runner-pose.gd` fits world-space hand and foot targets to the floor, trunk, wall plane, ledge edge, stairs, or ladder rungs. During a kick, the generated swing reaches for the ball. The game applies the impulse when the foot is within range during the strike.
-- Releasing prone reverses the lowering motion through a squat. The torso straightens with the capsule as overhead clearance permits. During a sharp turn, the lower shoe supplies the initial push-off, its anchor releases as the pelvis rotates, and the other shoe follows the new heading.
+- During a sharp turn, the lower shoe supplies the initial push-off, its anchor releases as the pelvis rotates, and the other shoe follows the new heading.
 - On walls and trunks, contact probes look ahead of both ends of the capsule. A wall-backed projection up to 24 cm deep can move the climber outward and then back toward the supporting face. Capsule sweeps still enforce solid overhangs and unsupported edges. At a ledge, the roster pose can bring the shoulders toward the handhold when the authored pose would put it beyond the rig’s arm reach.
 - A jump advances from the source frame marked as takeoff, then blends into its landing window. Brief drops use the landing-ready posture. During flight the driving knee and opposite arm lead a running jump. Both elbows open and the hands spread as vertical speed turns downward. The thumbs rotate with the forearms, and the arms blend back to the landing pose over 0.15 seconds.
-- On level ground, Special Week’s steady walk plays the approved body rotations and pelvis motion. The capsule supplies the stride’s net travel while the pelvis keeps its movement within each stride. A bounded horizontal pelvis correction follows the lowest supported shoe during walk and jog. Terrain changes also limit the world-space travel of each ankle to keep a change in ray height from snapping the foot.
-- `runner-tail.gd` attaches Special Week’s tail to the posed hip and bends it on a separate three-joint chain. Each joint follows the stride with a little more delay toward the tip. Side-to-side swing grows from walk to jog to run, and eases in or out with the achieved pace. Compatible full rigs use their existing tail joints.
-- The Tab picker loads a character’s own movement library with the display rig. It also supports older run-only libraries and procedural posing for rigs without authored motion.
+- On level ground, steady walk plays the approved body rotations and pelvis motion. The capsule supplies the stride’s net travel while the pelvis keeps its movement within each stride. A bounded horizontal pelvis correction follows the lowest supported shoe during walk and jog. Terrain changes also limit the world-space travel of each ankle to keep a change in ray height from snapping the foot.
+- `runner-tail.gd` drives each character’s native three-joint tail chain (`Tail_Ctrl`, `Sp_Hi_Tail0_B_02`, `Sp_Hi_Tail0_B_04`). Each joint follows the stride with a little more delay toward the tip. Side-to-side swing grows from walk to jog to run, and eases in or out with the achieved pace.
+- `runner-skirt.gd` adjusts the 10-panel skirt skeleton after body and foot IK to keep cloth clear of thighs and passing hands, and optionally layers per-character curves from `art/characters/skirts/<slug>.json`.
+- The Tab picker loads the display rig and matching `.res` movement library from `art/characters/`. It puts the character in a relaxed pose before the first physics tick. Rigs without a library use procedural posing.
+
+## Adding another action
+
+For a stationary football pass or strike, follow [ball-kick.gd](../game/runner/actions/ball-kick.gd). A [timed action](../game/runner/actions/timed-action.gd) owns one activation, normalized progress, and an optional single contact. The action checks target eligibility, calls the pose solver, then tests the **displayed** toe against the ball before applying an impulse. Losing the target, changing character, entering traversal or resetting cancels the action. The test fixture provides the ball.
+
+1. Select and bake the take, mark its window and contact phase, and verify all body tracks using the [new-character guide](new-character-movement.md).
+2. Extend `timed-action.gd` and supply the duration, strike phase and window width. Put the target checks and the effect in that action, and bind its input in `Runner._update_action`.
+3. Test missed contact, cancellation, replay and exactly one impulse. For a moving dribble, keep the locomotion clock running and layer the striking limb over it. The current full-body action deliberately stops travel.
 
 ## Verification
 
-Run `godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-runner-movement.gd`. It covers ordinary running during a timed lap, the right-mouse ramp and release, stairs, stance clearance, jump buffering, double jump, ladder, wall traversal, pull-up, tree climb, vaults, and ball contact. With the local trial model and motion library installed, it also checks the generation fingerprint, all 24 body tracks, the approved level walk, increasing tail swing across gaits, source periods, loop boundaries, steady gait cadence, and hand alignment at idle, hand height during a walking jump, 180° reversals, walk and jog crossings of an isolated curb, a separate raised window sill, and grounded foot continuity on a ten-riser west academy flight. Running regressions measure sustained speed and both toes on the same stairs, and track elbow motion, wrist alignment and palm rotation during ordinary and double jumps. Append `-- --proxy` to exercise traversal without a local skin. [Campus regression commands](../README.md#run-the-gameplay-checks)
+Run `godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-runner-movement.gd`. It covers ordinary running during a timed lap, the right-mouse ramp and release, stairs, stance clearance, jump buffering, double jump, ladder, wall traversal, pull-up, tree climb, vaults, and ball contact. With an installed model and 24-action motion library, it also checks the generation provenance, all 24 body tracks, the approved level walk, increasing tail swing across gaits, source periods, loop boundaries, steady gait cadence, and hand alignment at idle, hand height during a walking jump, 180° reversals, walk and jog crossings of an isolated curb, a separate raised window sill, and grounded foot continuity on a ten-riser west academy flight. Running regressions measure sustained speed and both toes on the same stairs, and track elbow motion, wrist alignment and palm rotation during ordinary and double jumps. Append `-- --proxy` to exercise traversal without a local skin. [Campus regression commands](../README.md#run-the-gameplay-checks)
 
-The character-switching check covers the 39 local models and the proxy. The roster check verifies all 24 actions per library, each character’s base gait speeds, and the shared top speed and per-character cadence across several boosted run cycles. It repeats the run with the slowest base pace in a timed lap. The movement suite checks idle playback through three loop boundaries at the source cadence and measures the largest movement between ticks on the display rig. [Roster verification commands](project-structure.md#regression-checks)
+For a normal-speed side view, run `godot --path . --fixed-fps 60 --script res://game/tools/review-movement.gd -- special-week`. Substitute another installed slug to replay the same input sequence on its rig. The tool exits after the pull-up. Add `--write-movie /tmp/movement.avi` before `--script` to record it locally.
+
+The [climb check](../game/tests/runner/check-climb-contacts.gd) exercises ascent, a pause, descent, both lateral directions and a pull-up. With `-- --full` it checks each installed rig’s knees, ankles, elbows and wrists at 60 Hz. Wall wrist errors compare against the intended wrist target 26 mm below the grip, after entry and before the mantle.
+
+The character-switching check covers the 39 local models and the proxy. The roster check verifies all 24 actions per library, each character’s base gait speeds, crouch foot placement, rapid gait changes, and the shared top speed, actual stride, ankle separation and forward lean across three boosted run cycles. It repeats the run with the slowest base pace in a timed lap. The movement suite checks idle playback through three loop boundaries at the source cadence and measures the largest movement between ticks on the display rig. [Roster verification commands](project-structure.md#regression-checks)
 
 ## Earlier reference measurements
 

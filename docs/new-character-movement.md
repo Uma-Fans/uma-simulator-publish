@@ -18,13 +18,13 @@ blender=/Applications/Blender.app/Contents/MacOS/Blender
 godot=/Applications/Godot.app/Contents/MacOS/Godot
 
 "$blender" --background --python-exit-code 1 \
-  --python art/special-week/export_glb.py -- "$slug"
+  --python tools/characters/export_character_glb.py -- "$slug"
 "$godot" --headless --path . --import
 ```
 
-On other installations, set the two executable variables to the installed Blender and Godot commands. Pass the slug explicitly. The exporter defaults to Special Week when called without arguments. A roster export reads one FBX, binds its textures, and writes `art/characters/<slug>.glb`. Godot imports that file as a scene. The Tab menu discovers GLBs directly in `art/characters/`, so put intermediate rigs, baked clips and review meshes elsewhere. [Blender exporter](../art/special-week/export_glb.py) · [Character picker](../game/ui/character-menu.gd)
+On other installations, set the two executable variables to the installed Blender and Godot commands. Pass the slug explicitly (or `--roster` to export all 39 characters). A character export reads one FBX, binds its textures, and writes `art/characters/<slug>.glb`. Godot imports that file as a scene. The Tab menu discovers GLBs directly in `art/characters/`, so put intermediate rigs, baked clips and review meshes elsewhere. [Blender exporter](../tools/characters/export_character_glb.py) · [Character picker](../game/ui/character-menu.gd)
 
-Use `--roster` in place of the slug to export every local rigged FBX other than the separate Special Week export. The exporter uses the costume variant and tail family named in each material slot, so Calstone Light O can use her `90` body with `00` face maps and a `tail0002` material. When an atlas is unavailable, it can use the matching base-color image from the same model's Sketchfab conversion. Fenomeno's hair and Super Creek's tail use that route. [Exporter material lookup](../art/special-week/export_glb.py) · [Known source gaps](../design/characters/README.md#known-gaps)
+Use `--roster` in place of the slug to export every local rigged FBX uniformly. The exporter uses the costume variant and tail family named in each material slot, so Calstone Light O can use her `90` body with `00` face maps and a `tail0002` material. When an atlas is unavailable, it can use the matching base-color image from the same model's Sketchfab conversion. Fenomeno's hair and Super Creek's tail use that route. [Exporter material lookup](../tools/characters/export_character_glb.py) · [Known source gaps](../design/characters/README.md#known-gaps)
 
 ## 2. Bind the skeleton and prove the procedural baseline
 
@@ -68,22 +68,22 @@ Hip → Thigh_R → Knee_R → Ankle_R → Toe_R
 1. Duplicate the armature **and its mesh data** in a working file. Put it in rest pose, clear animation from the copy, and retain the full display file as the reference.
 2. On the copy, keep the 24 joints above. When removing a helper between two retained bones, reparent the child to its nearest retained ancestor and preserve its armature-space rest transform. Preserve the original left/right labels and inspect bone roll in the exported rig.
 3. For the simplified preview mesh, transfer influences from removed bones to the appropriate retained parent and normalize each vertex’s weights. For example, finger weights can follow the wrist and a simplified skirt can follow the hip. On the display mesh keep the detailed weights. Restrict generated rotation channels to the body.
-4. Export a rest-pose GLB and reimport it into an empty scene. Count the skin joints, inspect the hierarchy, bend one knee, raise one arm, and rotate the hip. The mesh should remain attached and the far arm should stay at rest. Save this GLB separately from the display export. [Sampler joint contract](../design/unimate/locomotion/sample.py) · [Godot track contract](../game/runner/pose/runner-clip.gd)
+4. Export a rest-pose GLB and reimport it into an empty scene. Count the skin joints, inspect the hierarchy, bend one knee, raise one arm, and rotate the hip. The mesh should remain attached and the far arm should stay at rest. Save this GLB separately from the display export. [Godot track contract](../game/runner/pose/runner-clip.gd)
 
 ## 4. Generate the movement candidates with UniMate
 
-The local UniMate workflow runs **inference with a pretrained checkpoint**. A new character needs its own skeleton conditioning if its canonical rest frame changes. The project has separate Python environments for inference (`.venv`) and Blender/preprocessing (`.rig-env`) under `design/unimate/`. The upstream checkout, checkpoint, encoder and environments are local dependencies. A clean checkout can run the procedural route without them. [Existing motion setup](character-movement.md#unimate-animation) · [Sampler implementation](../design/unimate/locomotion/sample.py)
+The local UniMate workflow runs **inference with a pretrained checkpoint**. A new character needs its own skeleton conditioning if its canonical rest frame changes. The project has separate Python environments for inference (`.venv`) and Blender/preprocessing (`.rig-env`) under `design/unimate/`. The upstream checkout, checkpoint, encoder and environments are local dependencies. A clean checkout can run the procedural route without them. [Existing motion setup](character-movement.md#unimate-animation)
 
 For a roster FBX with the standard hierarchy, the preparation script reduces the mesh, checks the retained rest transforms and joint hierarchy, and creates the canonical rig. It writes to a new work directory. Here is the Silence Suzuka example, run from the repository root:
 
 ```sh
 unimate_dir="$PWD/design/unimate"
 work_dir="$unimate_dir/characters/$slug"
-"$unimate_dir/.rig-env/bin/python" "$unimate_dir/locomotion/prepare_body.py" \
+"$unimate_dir/.rig-env/bin/python" "tools/unimate/prepare_body.py" \
   "design/characters/$slug/source/1002_Silence Suzuka.fbx" "$work_dir"
 ```
 
-Inspect the canonical preview before generating. The preparation tool uses the FBX for the skinned preview mesh. The fully dressed gameplay export still follows step 1. [Roster rig preparation](../design/unimate/locomotion/prepare_body.py)
+Inspect the canonical preview before generating. The preparation tool uses the FBX for the skinned preview mesh. The fully dressed gameplay export still follows step 1. [Roster rig preparation](../tools/unimate/prepare_body.py)
 
 For a rig that needs manual reduction or annotation, place the reduced export from step 3 at `"$work_dir/body.glb"` and run the review pass:
 
@@ -115,19 +115,19 @@ Inspect `preview.png`, `summary.json`, `cond.npy` and the canonical GLB in the o
 Run the batch from the repository root once the canonical rig passes that check. Choose a new output directory for each run.
 
 ```sh
-"$unimate_dir/.venv/bin/python" "$unimate_dir/locomotion/generate.py" \
+"$unimate_dir/.venv/bin/python" "tools/unimate/generate.py" \
   "$work_dir/rig" "$work_dir/movement-takes" --reference-motions --batch-size 4
 ```
 
-The batch takes its prompt list from the gameplay selections. There are 22 source prompts for 24 actions. Jump and landing share a take, and down-climbing uses the up-climb in reverse. The set covers standing, walking, jogging, running, the archived sprint, stance changes, jumps, turns, stairs, climbing, vaulting and kicking. Timed laps use the ordinary run. [Reference selections](../design/unimate/locomotion/picks.json)
+The batch takes its prompt list from the gameplay selections. There are 22 source prompts for 24 actions. Jump and landing share a take, and down-climbing uses the up-climb in reverse. The set covers standing, walking, jogging, running, sprinting, stance changes, jumps, turns, stairs, climbing, vaulting and kicking. Timed laps start at the ordinary run and blend into sprint above the base pace. [Reference selections](../tools/unimate/picks.json)
 
-Use `--reference-motions` for a roster character with the same 24 body joint names. UniMate encodes descriptive joint labels as text as well as encoding the movement prompt. The 38 other roster rigs each had 12 labels that differed from Special Week’s, including `Right Elbow` versus `Right Forearm` and `Right Wrist` versus `Right Hand`. Eighteen listed their joints in a different order. A test on one unchanged Silence Suzuka rig held the prompt, seed and noise fixed. Changing the labels shortened the detected run cycle from 0.97 s to 0.53 s and shifted the jump’s median torso lean from 48° to 32°. The generator applies the recorded labels by bone name and preserves the target skeleton. Reference mode also assigns each selected take’s original noise channels by bone name. [Reference joint names and labels](../design/unimate/locomotion/motion_inputs.py)
+Use `--reference-motions` for a roster character with the same 24 body joint names. UniMate encodes descriptive joint labels as text as well as encoding the movement prompt. The 38 other roster rigs each had 12 labels that differed from Special Week’s, including `Right Elbow` versus `Right Forearm` and `Right Wrist` versus `Right Hand`. Eighteen listed their joints in a different order. A test on one unchanged Silence Suzuka rig held the prompt, seed and noise fixed. Changing the labels shortened the detected run cycle from 0.97 s to 0.53 s and shifted the jump’s median torso lean from 48° to 32°. The generator applies the recorded labels by bone name and preserves the target skeleton. Reference mode also assigns each selected take’s original noise channels by bone name. [Reference joint names and labels](../tools/unimate/motion_inputs.py)
 
-Reference mode produces one take per prompt, uses the recorded seeds and noise batch shapes, and requires Apple Metal to draw the original noise. It can solve on Metal or on CPU. Changing the selected actions or solver batch size preserves each take's initial noise. The solver device and batch can affect numerical results. For the exact single-sample Metal run recipe, use `--reference-run` instead. On Special Week’s canonical rig it reproduces the approved raw run array byte for byte. Use the [approved Special Week replay](character-movement.md#unimate-animation) to rebuild her whole gameplay library.
+Reference mode produces one take per prompt, uses the recorded seeds and noise batch shapes, and requires Apple Metal to draw the original noise. It can solve on Metal or on CPU. Changing the selected actions or solver batch size preserves each take's initial noise. The solver device and batch can affect numerical results. For the exact single-sample Metal run recipe, use `--reference-run` instead.
 
 For alternative candidates, omit `--reference-motions`. The sampler defaults to one take per prompt, seed 10, guidance scale 3.0, a solver batch of one and Metal when available. Use `--takes 2` for 44 candidates. In either mode, use `--motion jog` for a quick check, or repeat `--motion` to choose several actions. Use `--device cpu` to run the solver on CPU.
 
-Each array in `motions/` is checked for 60 frames × 24 joints × 12 features and finite values. `manifest.json` records the prompt, checkpoint, target conditioning fingerprint and raw SHA-256. Reference takes record their original seed, repetition and slot. The script checks the fingerprint against the canonical GLB and bakes the candidates with Blender 5. Review the animated files and their hashes in `baked/`. `measurements.json` records the first-pass motion metrics, and `generation.json` maps actions to takes and records elapsed time by stage. [Batch script](../design/unimate/locomotion/generate.py) · [Blender baker](../design/unimate/locomotion/bake.py)
+Each array in `motions/` is checked for 60 frames × 24 joints × 12 features and finite values. `manifest.json` records the prompt, checkpoint, target conditioning fingerprint and raw SHA-256. Reference takes record their original seed, repetition and slot. The script checks the fingerprint against the canonical GLB and bakes the candidates with Blender 5. Review the animated files and their hashes in `baked/`. `measurements.json` records the first-pass motion metrics, and `generation.json` maps actions to takes and records elapsed time by stage. [Batch script](../tools/unimate/generate.py) · [Blender baker](../tools/unimate/bake.py)
 
 On an Apple M4 Pro using Metal, the earlier full Silence Suzuka batch took **6 min 46 s** from the prepared rig. Inference and validation took 398 s, baking took 6 s, and measurement took 2 s. Budget about **7 minutes** for one take per prompt on a similar setup, or **14 minutes** for two. Rig preparation, clip review and gameplay integration are separate steps.
 
@@ -141,15 +141,30 @@ The complete reference-label batch is indexed by `design/unimate/roster-referenc
 
 ```sh
 roster_status="$PWD/design/unimate/roster-reference-movements-voil0_mm/roster-status.json"
-godot --headless --path . --script res://game/tools/build-roster-motions.gd -- "$roster_status"
-godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-roster-runs.gd -- 38 --full
+godot --headless --path . --script res://game/tools/build-character-motions.gd -- "$roster_status"
+godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-character-motions.gd -- 39 --full
 ```
 
-The packer writes one `.res` library and a source report for each character under `art/characters/motions/`. To inspect or test a new build before installing it, pass a second argument with a staging directory. Tab loads the matching library by character slug. Special Week uses her approved trial library. The run-only builder remains available for a batch generated with `--reference-run`. [Full library packer](../game/tools/build-roster-motions.gd) · [Isolated run packer](../game/tools/build-roster-runs.gd)
+The packer writes one `.res` library and a source report for each of the 39 characters under `art/characters/motions/`. To inspect or test a new build before installing it, pass a second argument with a staging directory. Tab loads the matching library by character slug. [Full library packer](../game/tools/build-character-motions.gd)
 
-The full pack uses the approved reference windows and contact phases for the matching source picks. The run selects a same-foot cycle on the target bake. For walk, jog and run, the pack measures travel in the display rig’s scale over the selected source interval. At 30 fps, source frames `a` and `b` make a period of `(b − a) / 30` seconds. The ground speed is the travel during that interval divided by the period. The loop blend closes the seam without adding frames. The capsule supplies world travel, and stair and climbing poses still use the actual surfaces and handholds. [Reference picks](../design/unimate/locomotion/picks.json) · [Clip playback](../game/runner/pose/runner-clip.gd)
+The full pack uses the approved reference windows and contact phases for the matching source picks. The run selects a same-foot cycle on the target bake. For walk, jog, run and sprint, the pack measures travel in the display rig’s scale over the selected source interval. At 30 fps, source frames `a` and `b` make a period of `(b − a) / 30` seconds. The ground speed is the travel during that interval divided by the period. The loop blend closes the seam without adding frames. The capsule supplies world travel, and stair and climbing poses still use the actual surfaces and handholds. [Reference picks](../tools/unimate/picks.json) · [Clip playback](../game/runner/pose/runner-clip.gd)
 
 Review the target’s loops at both contacts and across the seam. Check jump, landing and stance transitions at full speed and frame by frame. Before changing a window, compare hand and toe positions relative to the pelvis at its endpoints and confirm they are moving in the same direction.
+
+### Check a new set of takes against the controller
+
+The reference batch shares labels, source windows and initial noise across the roster. A new set of prompts or a different selected run window may shift the supporting leg. To reproduce the four-take inspection without replacing the installed library, run this from the project root with a new output path.
+
+```sh
+review_dir=$(mktemp -d)
+design/unimate/.venv/bin/python tools/unimate/generate.py design/unimate/rig \
+  "$review_dir/takes" --reference-motions --batch-size 4 \
+  --motion run --motion sprint --motion squat --motion wall-up
+```
+
+In Blender, use a separate scene at 30 fps. Import each baked GLB from `$review_dir/takes/baked` and check the 24-joint armature over frames 0–59. Compare hip-relative ankles, knees and wrists at corresponding phases. Check the direction of travel of the feet, the hip height during the squat, and whether the hands alternate during wall ascent. Only the complete, verified pack belongs in `art/characters/motions`. The four-take review is a diagnostic sample.
+
+The current reference sprint matches run at a +0.75 cycle offset and needs a vertical correction of 5% of standing hip height to match the low toe. The squat reaches the desired depth near frame 30. Recheck those values against the display rig if changing the takes. [Playback settings and measured results](character-movement.md#phase-and-transitions)
 
 ## 6. Fit contacts, hands and clothing on the display rig
 
@@ -164,7 +179,7 @@ Tune against the final display mesh, including shoes and costume. Check one sour
 | A skirt crosses a thigh or swinging hand | Freeze the accepted body motion. Inspect the garment’s weighted panel chains and pose the garment after the body and foot contacts. Compare the *same body frames* at the same stride phases before and after fitting. Use the costume’s own vertex groups, body material, panel order and skirt offsets. Review outer pleats and ruffles from several views, including the wrap frame. |
 | Hair, ears or tail distort the generated motion | Keep them on the display rig. Use native accessory joints where available. Inspect their bind pose and weights while the hip turns. Give the tail its own follow-through once the body gait passes. |
 
-Special Week’s detail builder relies on matching vertices in two exports of **her own mesh**. Her fitter and sampling tool assume her material, ten skirt panels, three joints per panel, and paths to her installed skin and curves. For a new outfit, identify its garment and body surfaces first, adapt the sampler to load the target, and fit against all three playable gaits. Save the curves under the target’s identity. At a hand–thigh overlap, compare the hem shape as well as the triangle intersection count. A large upward fold can lower the count and visibly deform the costume. [Detail skin builder](../design/unimate/locomotion/build_detail_skin.py) · [Pose sampling](../game/tools/sample-skirt.gd) · [Garment fitting and verification](../design/unimate/locomotion/fit_skirt.py)
+The runtime skirt solver (`game/runner/pose/runner-skirt.gd`) keeps the 10-panel skirt skeleton outside the thighs and passing hands on any rig that exposes `Sp_Hi_MSkirt0_<section>_0{0,1,2}`, and optionally layers pre-fitted curves from `art/characters/skirts/<slug>.json`. [Skirt clearance solver](../game/runner/pose/runner-skirt.gd)
 
 ## 7. Verify the character through gameplay
 
@@ -173,3 +188,10 @@ Special Week’s detail builder relies on matching vertices in two exports of **
 3. **Use the campus geometry.** Cross a low curb at a walk and jog. Run into the academy or amphitheatre stairs, descend at pace, and step off a real ledge. A stair descent should remain supported, while a genuine drop should enter flight.
 4. **Exercise the one-shots and contacts.** Squat, lie prone, release to stand, jump from idle, jump out of a run and jump twice. Grab a wall, a projecting sill, a tree and a ledge. Vault the low barrier. The movement suite supplies a ladder and ball to check rung and kick contact. Inspect the hands and shoes at actual contact.
 5. **Keep target-specific evidence.** Save the GLB path, rig fingerprint if applicable, gait windows and speed measurements, the target movement test output, and a short normal-speed capture. If the shared controller changed, rerun the default and proxy movement tests and the campus route checks. The route suite loads the default runner. The explicit GLB argument in step 2 exercises the new character. [Test commands](../README.md#run-the-gameplay-checks) · [Current movement behavior and reference measurements](character-movement.md)
+
+Use the same visual pass for each installed slug. The first command plays a short scripted jog, run, sprint, squat, crouch walk and wall climb on a neutral test floor. The second verifies climbing contacts across every installed model.
+
+```sh
+"$godot" --path . --fixed-fps 60 --script res://game/tools/review-movement.gd -- "$slug"
+"$godot" --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-climb-contacts.gd -- --full
+```

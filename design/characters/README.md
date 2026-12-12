@@ -1,14 +1,14 @@
 # Character models
 
 Local, non-committed character assets for the simulator. Everything in this
-folder except `tools/`, `CREDITS.md` and this file is gitignored, because the
+folder except `CREDITS.md` and this file is gitignored, because the
 models are game rips of Cygames' Uma Musume assets and must not be redistributed.
 
 ## What is here
 
-`special-week/` is the original hand-placed export the runner uses. The other 38
-came from the public Sketchfab collection of the same asset lineage, so they carry
-the in-game skeleton, the `mtl_<part><id>_00` material names and the
+All 39 local characters (including `special-week/` and the 38 models from the
+public Sketchfab collection of the same asset lineage) share the same layout,
+in-game skeleton, `mtl_<part><id>_00` material names and
 `tex_<part><id>_<variant>_<map>.png` atlas names:
 
 | Folder | Character | Faces | Bones | Atlas |
@@ -71,11 +71,11 @@ The models are CC-BY, so that file has to travel with anything you publish.
     textures/*.png
 ```
 
-`source/` and `textures/` follow the layout of `special-week/`. The Blender exporter accepts a character slug and writes roster models to `art/characters/<slug>.glb`. Pass `--roster` to export every rigged roster FBX. Once Godot has imported the exports, press **Tab** in the campus to switch characters. [New-character movement guide](../../docs/new-character-movement.md)
+`source/` and `textures/` share one unified layout across all 39 characters. The Blender exporter (`tools/characters/export_character_glb.py`) accepts a character slug and writes models to `art/characters/<slug>.glb`. Pass `--roster` to export every rigged FBX. Once Godot has imported the exports, press **Tab** in the campus to switch characters. [New-character movement guide](../../docs/new-character-movement.md)
 
 ## What the export pipeline has to adapt
 
-1. `export_glb.py` reads the four-digit character ID from the body diffuse atlas and uses the variant from each material slot. For a standard `00` outfit, Silence Suzuka resolves to
+1. `export_character_glb.py` reads the four-digit character ID from the body diffuse atlas and uses the variant from each material slot. For a standard `00` outfit, Silence Suzuka resolves to
    `mtl_bdy1002_00` → `tex_bdy1002_00_diff`, `mtl_tail0001_00` →
    `tex_tail0001_00_1002_diff`.
 2. The atlas variant is not always `00`: Agnes Digital and Hishi Amazon ship
@@ -102,13 +102,13 @@ The models are CC-BY, so that file has to travel with anything you publish.
 
 ## Verified
 
-`tools/verify_models.py` runs every check below; run it under Blender for the
+`tools/characters/verify_models.py` runs every check below; run it under Blender for the
 rig half.
 
 - 37 of the 38 downloaded models pass the file checks. Fenomeno uses the
   converted glTF texture for her missing hair atlas.
 - All 38 rigged FBX import into Blender 5.3 headless as a single armature, and
-  every bone `export_glb.py` drives is present under its exact name: `Hip`,
+  every bone `export_character_glb.py` drives is present under its exact name: `Hip`,
   `Chest`, `Neck`, `Head`, `Thigh_L`, `Knee_L`, `Ankle_L`, `Arm_L`, `Elbow_L`,
   `Tail_Ctrl`.
 - Every glTF loads with its buffers and image references resolving, and every
@@ -120,7 +120,7 @@ The Sketchfab download API requires an account token; anonymous requests get 401
 Create one at <https://sketchfab.com/settings/password> (bottom of the page), then:
 
 ```bash
-SKETCHFAB_API_TOKEN=... python3 design/characters/tools/fetch_sketchfab.py
+SKETCHFAB_API_TOKEN=... python3 tools/characters/fetch_sketchfab.py
 ```
 
 Pass `--only <slug> ...` to fetch a subset and `--delay <seconds>` to space the

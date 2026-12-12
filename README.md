@@ -17,9 +17,9 @@ cd umamu-simulator
 git lfs pull
 ```
 
-Import `project.godot` in the Godot Project Manager, let the first asset import finish, and press **F5**. Choose a runner from the portrait roster and select **Enter Academy**. Follow the track signs east around the school wing. At the start/finish sign, press **G** to pick eight rivals, a running style and either Grassland or Mudland. **Solo practice** times one lap. A fresh clone uses runner proxies. Install local character exports to race against other models and add choices to the main menu and the campus **Tab** menu. The game loads the selected character’s UniMate library for ground gaits, jumps, stances and traversal when available. [Add movement to a new character](docs/new-character-movement.md) · [Local roster setup](design/characters/README.md) · [Movement and source data](docs/character-movement.md)
+Import `project.godot` in the Godot Project Manager, let the first asset import finish, and press **F5**. Sign in or continue as a guest on the **Tracen Academy** login screen, then choose a runner from the portrait roster (viewing her five stats and turf/dirt/distance/style aptitudes) and select **Enter Academy**. Follow the track signs east around the school wing. At the start/finish sign, press **G** to pick eight rivals, a running style and either Grassland or Mudland. **Solo practice** times one lap. A fresh clone uses runner proxies. Install local character exports to race against other models and add choices to the main menu and the campus **Tab** menu. The game loads the selected character’s UniMate library for ground gaits, jumps, stances and traversal when available. [Add movement to a new character](docs/new-character-movement.md) · [Local roster setup](design/characters/README.md) · [Movement and source data](docs/character-movement.md)
 
-On the race oval, use the **mouse** to aim the camera and **WASD** to steer relative to it. Movement uses the run gait during both the meet and solo practice. Hold the **right mouse button** while running to push toward the current speed cap. Cruise to save energy for a stronger final spurt. Below 18% energy, fatigue progressively lowers your speed cap and acceleration. Choose **Front Runner**, **Pace Chaser**, **Late Surger** or **End Closer** at race entry. Your style is fixed for both laps. Each start draws your gate at random from 1 on the inside to 9 on the outside. Rivals choose a style suited to their stats, contest position and look for space to pass. Guard rails bound the continuous track surface. Mudland applies a 0.86 pace multiplier, and Dirt aptitude affects acceleration. The second lap finishes at the stripe beside the Amazon sign. Once all nine runners finish, the results reveal the winner, every place and each total time. Press **Esc** to leave the race and continue exploring.
+On the race oval, use the **mouse** to aim the camera and **WASD** to steer relative to it. In the meet and solo practice, your runner starts with the ordinary run and leans into a longer sprint stride as speed rises. Hold the **right mouse button** while running to push toward the current speed cap. Cruise to save energy for a stronger final spurt. Below 18% energy, fatigue progressively lowers your speed cap and acceleration. Choose **Front Runner**, **Pace Chaser**, **Late Surger** or **End Closer** at race entry. Your style is fixed for both laps. Each start draws your gate at random from 1 on the inside to 9 on the outside. Rivals choose a style suited to their stats, contest position and look for space to pass. Guard rails bound the continuous track surface. Mudland applies a 0.86 pace multiplier, and Dirt aptitude affects acceleration. The second lap finishes at the stripe beside the Amazon sign. Once all nine runners finish, the results reveal the winner, every place and each total time. Press **Esc** to leave the race and continue exploring.
 
 ### Campus controls
 
@@ -48,7 +48,7 @@ Run directly toward a low barrier to vault it. One Academy day lasts **24 real m
 
 ## Background music
 
-Put local tracks in `design/music/` or in any folder beneath it; the playlist walks the whole tree. The ambient playlist shuffles tracks across the main menu and campus. It skips `01-race/`, `06-stingers/` and the race-entry cue. Dedicated tracks take over for race entry, the countdown, running and results. The ambient track resumes when you return to campus. It scans for Ogg Vorbis, MP3 and WAV files and loads them directly, so no conversion step or extra tool is needed at play time. FLAC is not scanned; convert lossless sources once before dropping them in:
+Put local tracks in `design/music/` or in any folder beneath it. The main menu and campus share a shuffle that plays each selected track from beginning to end. It skips tracks under 30 seconds, edits labeled `gamesize`, `game size` or `short`, the `01-race/` and `06-stingers/` folders, and the race-entry cue. Dedicated cues pause the ambient track during a meet. It resumes from the same position when you return to campus. The game loads Ogg Vorbis, MP3 and WAV files directly. To use a FLAC source, convert it before adding it to the library.
 
 ```sh
 ffmpeg -nostdin -i track.flac -map 0:a:0 -vn -c:a libmp3lame -q:a 4 -map_metadata 0 track.mp3
@@ -95,7 +95,7 @@ The Windows preset embeds the project data in the executable. The macOS preset p
 
 For a desktop package with bundled music, use a separate staging copy of the project. Replace its `design/` directory with one containing only the `music/` tree. Keep the audio files in their original folders, set their import mode to **Keep File**, and remove `design/*` from both presets' resource exclusion filters in the staging copy. Run the same export commands. These builds play the bundled library on launch and use the same campus exclusions and race cues as the source project.
 
-For a private desktop package with the installed character roster, copy the runtime assets from `art/characters/` and `art/special-week/` into the staging copy. Keep the models, textures, and animation libraries together. Remove `art/characters/*` and `art/special-week/*` from the staging presets' exclusion filters and add `art/special-week/motions.json` and `art/special-week/skirt-cycles.json` to their include filters. Run the import before exporting. The same roster supplies the player picker, race lineup and campus residents. [Local character asset setup](design/characters/README.md)
+For a private desktop package with the installed character roster, copy the runtime assets from `art/characters/` into the staging copy. Keep the models, textures, and `art/characters/motions/` libraries together. Remove `art/characters/*` from the staging presets' exclusion filters. Run the import before exporting. The same roster supplies the player picker, race lineup and campus residents. [Local character asset setup](design/characters/README.md)
 
 To include Hishi Amazon's start/finish sign artwork in a private desktop package, copy `art/race/hishi-amazon-anime.png` into the staging copy and remove its path from both staging presets' exclusion filters. Import and export as above. [Trackside sign](docs/running-meet.md#race-timing-and-assets)
 
@@ -104,19 +104,21 @@ To include Hishi Amazon's start/finish sign artwork in a private desktop package
 | Path | Contents |
 | --- | --- |
 | `game/race/` | Academy oval geometry, race entry and HUD, NPC steering, surfaces and trackside sign |
-| `game/campus/` | Campus scene, collision, doors, day/night lighting and timed practice lap |
+| `game/campus/` | Campus scene, collision, doors, day/night lighting, residents, walkways and timed practice lap |
 | `game/runner/` | Player controller, camera and gait state, with traversal and posing in their own folders |
 | `game/ui/` | Main menu, account form, shared theme and character portrait picker |
 | `services/` | Scala account API, SQLite persistence and local HTTP server |
-| `game/tests/` | Headless campus and runner regression checks |
-| `game/tools/` | Offline Godot tool for packing the local animation library |
-| `art/campus/` | Editable Blender campus and kit, Godot-ready GLB, environment preview, and Blender exporter |
-| `design/` | Campus references and previews, texture studies, character tooling, and UniMate motion inputs |
-| `docs/` | Code map, development roadmap, campus art and movement workflows |
+| `game/tests/` | Headless campus, race and runner regression checks |
+| `game/tools/` | Offline Godot tool for retargeting and packing character motion libraries |
+| `tools/` | Offline Python and Blender pipelines for campus exports, character exports and UniMate motion generation |
+| `art/campus/` | Editable Blender campus and kit, Godot-ready GLB, shaders/textures/data, environment preview |
+| `art/characters/` | Exported character GLBs and unified `motions/` libraries (local, gitignored) |
+| `design/` | Campus references and previews, local character FBX sources, music, backgrounds and UniMate workspace |
+| `docs/` | Model and motion control steps, code map, development roadmap, campus sections and movement workflows |
 
-Start a code review with the [project structure and test coverage guide](docs/project-structure.md).
+New to the project, start with the [model and motion control guide](docs/development-steps.md). For a code review, use the [project structure and test coverage guide](docs/project-structure.md).
 
-The campus handoff covers opening and exporting the Blender scene, running the Godot art preview, and the sources of the campus assets. [Campus art and credits](art/campus/README.md) · [Campus guide](design/tracen-academy/campus-guide.png) · [Texture prompts](docs/campus-texture-prompts.md)
+The campus handoff covers opening and exporting the Blender scene, running the Godot art preview, and the sources of the campus assets. [Campus art and credits](art/campus/README.md) · [Campus guide](design/tracen-academy/campus-guide.png) · [Campus sections](docs/campus-sections.md)
 
 Godot recreates `.godot/` on import. Character downloads, exported local rigs, UniMate weights, Python environments, and generated animation libraries live outside Git. The proxy and tracked campus assets are enough to review the base game. [Local roster setup](design/characters/README.md) · [Animation workflow](docs/character-movement.md)
 
@@ -125,17 +127,20 @@ Godot recreates `.godot/` on import. Character downloads, exported local rigs, U
 With the project imported, run these commands from the repository root. Use the path to your Godot executable in place of `godot` if it is outside your shell's PATH.
 
 ```sh
-godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-academy-residents.gd
+godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-campus-residents.gd
+godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-campus-furnishings.gd
 godot --headless --path . --script res://game/tests/race/check-race-pace.gd
 godot --headless --path . --fixed-fps 60 --script res://game/tests/race/check-running-race.gd
 godot --headless --path . --fixed-fps 60 --script res://game/tests/race/check-race-balance.gd
-godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/walk-campus-links.gd
+godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-campus-links.gd -- --geometry-only
 godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-residence-doors.gd
 godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-tree-collision.gd
 godot --headless --path . --fixed-fps 60 --script res://game/tests/campus/check-campus-landmarks.gd
 godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-runner-movement.gd
-godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-character-switching.gd
-godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-roster-runs.gd
+godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-runner-movement.gd -- --proxy
+godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-character-switching.gd -- 39
+godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-character-motions.gd -- 39 --full
+godot --headless --path . --fixed-fps 60 --script res://game/tests/runner/check-climb-contacts.gd -- --full
 ```
 
-For a command-line-only first run, initialize the import cache with `godot --headless --path . --import`. The runner check exercises the installed character. Append `-- --proxy` for a proxy-only pass. The local Special Week setup includes a separate garment and finger skin and four skirt cycles. [Build and verify the local skin](docs/character-movement.md#building-the-local-finger-and-skirt-rig)
+For a command-line-only first run, initialize the import cache with `godot --headless --path . --import`. The runner check exercises the installed default character (`art/characters/special-week.glb`, or the first available roster GLB). Append `-- --proxy` for a proxy-only pass.

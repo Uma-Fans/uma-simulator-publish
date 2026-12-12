@@ -1,8 +1,12 @@
 extends CharacterBody3D
 
+# 角色总控节点：负责胶囊物理移动、相机轨道、地形台阶贴合、攀爬/翻越/踢球等交互，
+# 以及把实际位移与状态交给 RunnerPose 驱动 3D 骨架与动作库。
 const RacePace := preload("res://game/race/race-pace.gd")
 const Locomotion := preload("res://game/runner/runner-control.gd")
-const Race := preload("res://game/campus/track-race.gd")
+const TimedAction := preload("res://game/runner/actions/timed-action.gd")
+const BallKick := preload("res://game/runner/actions/ball-kick.gd")
+const Race := preload("res://game/campus/practice-lap.gd")
 const Vault := preload("res://game/runner/traversal/runner-vault.gd")
 const RunnerPose := preload("res://game/runner/pose/runner-pose.gd")
 const WallClimb := preload("res://game/runner/traversal/wall-climb.gd")
@@ -24,19 +28,18 @@ const STUCK_DELAY := 1.0
 const OVERLAP_INSET := 0.04
 const ESCAPE_DISTANCE := 0.18
 const FALL_LIMIT := -15.0
-const LOCAL_CHARACTER := RunnerPose.RunnerClip.CHARACTER_PATH
-const DETAIL_CHARACTER := "res://art/special-week/special-week-detail.glb"
-const FULL_CHARACTER := "res://art/special-week/special-week.glb"
-const KICK_REACH := 0.78
-const BALL_RADIUS := 0.11
-const KICK_IMPULSE := 3.0
+const DEFAULT_CHARACTER := RunnerPose.RunnerClip.DEFAULT_CHARACTER
 
 enum ClimbState { INACTIVE, ENTER, SCALE, EXIT }
 
-@export_file("*.glb") var character_path := LOCAL_CHARACTER
+@export_file("*.glb") var character_path := DEFAULT_CHARACTER
 @export var climb_hint: Label
 @export var race_hint: Label
-@export var practice_ball: RigidBody3D
+@export var practice_ball: RigidBody3D:
+	set(ball):
+		if ball != practice_ball and _action is BallKick:
+			_action = null
+		practice_ball = ball
 
 var step_hit := KinematicCollision3D.new()
 var mouse_motion := Vector2.ZERO
@@ -65,11 +68,7 @@ var tread_depth := 0.32
 var _wall: WallLedge
 var _vault: Vault
 var _vault_cooldown := 0.0
-var _kick_elapsed := -1.0
-var _kick_duration := 0.70
-var _kick_strike := 0.72
-var _kick_hit := false
-var _kick_contact := Vector3.ZERO
+var _action: TimedAction
 var _tread_support := false
 var _step_visual_offset := 0.0
 var _ladder: PracticeLadder
@@ -98,8 +97,16 @@ func _ready() -> void:
 	clearance_query.collision_mask = collision_mask
 	clearance_query.exclude = [get_rid()]
 	_reset_stance()
-	if character_path == LOCAL_CHARACTER and not ResourceLoader.exists(LOCAL_CHARACTER, "PackedScene"):
-		character_path = FULL_CHARACTER
+	if character_path == DEFAULT_CHARACTER and not ResourceLoader.exists(DEFAULT_CHARACTER, "PackedScene"):
+		character_path = ""
+		var files := ResourceLoader.list_directory(RunnerPose.RunnerClip.CHARACTERS_DIR)
+		files.sort()
+		for file in files:
+			if file.ends_with(".glb"):
+				var candidate := RunnerPose.RunnerClip.CHARACTERS_DIR.path_join(file)
+				if ResourceLoader.exists(candidate, "PackedScene"):
+					character_path = candidate
+					break
 	if not character_path.is_empty() and ResourceLoader.exists(character_path, "PackedScene"):
 		change_character(character_path)
 	if not computer_controlled:
@@ -108,6 +115,7 @@ func _ready() -> void:
 		set_process_unhandled_input(false)
 
 
+# 动态切换显示角色模型（支持空路径回退到内置胶囊代理）并绑定骨架姿态求解器
 func change_character(path: String) -> bool:
 	if path == active_character_path:
 		return true
@@ -116,8 +124,7 @@ func change_character(path: String) -> bool:
 	if not path.is_empty():
 		if not ResourceLoader.exists(path, "PackedScene"):
 			return false
-		var skin_path := DETAIL_CHARACTER if path == LOCAL_CHARACTER and ResourceLoader.exists(DETAIL_CHARACTER, "PackedScene") else path
-		var character := load(skin_path) as PackedScene
+		var character := load(path) as PackedScene
 		if character == null:
 			return false
 		var instance := character.instantiate()
@@ -132,16 +139,21 @@ func change_character(path: String) -> bool:
 			animation.active = false
 		var skeletons := model.find_children("*", "Skeleton3D", true, false)
 		driver = RunnerPose.new()
-		if skeletons.is_empty() or not driver.bind(skeletons[0] as Skeleton3D, facing, model, path == LOCAL_CHARACTER, path):
+		if skeletons.is_empty() or not driver.bind(skeletons[0] as Skeleton3D, facing, model, path):
 			facing.remove_child(model)
 			model.queue_free()
 			return false
+		# The picker can resume drawing before the next physics tick.
+		# Give the new rig a relaxed pose immediately instead of its bind pose.
+		driver.portrait()
+		driver.rig.force_update_all_bone_transforms()
 		model.reset_physics_interpolation()
 
 	if _character_model != null:
 		facing.remove_child(_character_model)
 		_character_model.queue_free()
 	_character_model = model
+	_action = null
 	motion = driver
 	active_character_path = path
 	model_proxy.visible = model == null
@@ -167,10 +179,11 @@ func _notification(what: int) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# 1. 重置/跌落恢复与玩家视角、场地提示更新
 	var exploring := not competition and not computer_controlled
 	if exploring and Input.is_action_just_pressed(&"reset_player"):
 		_recover_at(spawn)
-		if practice_ball != null:
+		if is_instance_valid(practice_ball):
 			practice_ball.global_transform = _ball_spawn
 			practice_ball.linear_velocity = Vector3.ZERO
 			practice_ball.angular_velocity = Vector3.ZERO
@@ -185,24 +198,28 @@ func _physics_process(delta: float) -> void:
 	if exploring:
 		race.update(global_position, race.active() and Input.is_action_just_pressed(&"race"), delta)
 		_update_race_hint()
+	# 2. 翻越、攀墙/树干与梯子状态优先接管胶囊位移
 	_vault_cooldown = maxf(0.0, _vault_cooldown - delta)
 	if _vault != null:
 		_update_vault(delta)
 		return
 	if exploring and (_update_wall(delta) or _update_climb(delta)):
-		_kick_elapsed = -1.0
+		_action = null
 		control.update_run_boost(false, delta)
 		_smooth_step_visual(0.0, delta)
 		return
 	if exploring:
 		_update_stance(delta)
-		_update_kick(delta)
+		_update_action(delta)
+	else:
+		_action = null
 
+	# 3. 计算水平/垂直速度并执行台阶抬升或 move_and_slide
 	var input := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	var direction := Vector3(input.x, 0.0, input.y).rotated(Vector3.UP, camera_arm.rotation.y)
 	if computer_controlled:
 		direction = rival_direction
-	if movement_locked or race.state == Race.State.COUNTDOWN or prone or _kick_elapsed >= 0.0:
+	if movement_locked or race.state == Race.State.COUNTDOWN or prone or _action != null:
 		direction = Vector3.ZERO
 	var gait := control.requested_gait(Input.is_action_pressed(&"walk"),
 		Input.is_action_pressed(&"sprint"))
@@ -219,7 +236,6 @@ func _physics_process(delta: float) -> void:
 	if motion != null:
 		speeds = motion.gait_speeds()
 	var speed: float = speeds[gait]
-	var run_cadence_scale := 1.0
 	if race_pace != null:
 		if not computer_controlled:
 			race_pace.pushing = can_accelerate_run and Input.is_action_pressed(&"accelerate_run")
@@ -230,8 +246,6 @@ func _physics_process(delta: float) -> void:
 	elif gait == Locomotion.Gait.RUN:
 		var boost := control.run_boost if can_accelerate_run else 0.0
 		speed = lerpf(minf(speed, Locomotion.MAX_RUN_SPEED), Locomotion.MAX_RUN_SPEED, boost)
-	if gait == Locomotion.Gait.RUN:
-		run_cadence_scale = speed / speeds[gait]
 	speed = lerpf(speed, CROUCH_SPEED, minf(1.0, _stance_progress))
 	speed *= 1.0 - smoothstep(1.0, 2.0, _stance_progress)
 	var grade := _sample_grade(direction) if grounded and direction.length_squared() > 0.01 else 0.0
@@ -249,7 +263,7 @@ func _physics_process(delta: float) -> void:
 	velocity.x = horizontal.x
 	velocity.z = horizontal.z
 	velocity.y = control.vertical(velocity.y, get_gravity().y, grounded,
-		_stance_progress < 0.05 and _kick_elapsed < 0.0,
+		_stance_progress < 0.05 and _action == null,
 		exploring and Input.is_action_just_pressed(&"jump"), delta,
 		not _low_ground_ahead())
 	# A shorter rig can reach steady jog below the default approach speed.
@@ -283,6 +297,7 @@ func _physics_process(delta: float) -> void:
 			_tread_support = true
 			velocity.y = 0.0
 
+	# 4. 根据实际位移更新朝向，并把状态交给 RunnerPose 驱动骨骼与足底 IK
 	var displacement := global_position - start
 	_smooth_step_visual(displacement.y if grounded and on_walkable_ground() and impact_speed <= 0.0 else 0.0, delta)
 	var ground_speed := Vector2(displacement.x, displacement.z).length() / delta
@@ -299,12 +314,12 @@ func _physics_process(delta: float) -> void:
 		facing.rotation.y += clampf(yaw_step, -6.8 * delta, 6.8 * delta)
 	var land_impact := clampf((-impact_speed - 1.8) / 4.2, 0.0, 1.0) if not grounded and is_on_floor() else 0.0
 	if motion != null:
-		if _kick_elapsed >= 0.0 and is_on_floor():
-			_pose_kick(delta)
+		if _action != null and is_on_floor():
+			_action.pose(self, facing, motion, delta)
 		else:
 			motion.ground(self, displacement, _stance_progress, land_impact,
 				heading_error, _stair_grade, delta, control.stride_for_speed(ground_speed, speeds),
-				control, run_requested, run_cadence_scale)
+				control, run_requested)
 	if exploring:
 		_check_recovery(delta, not direction.is_zero_approx(), ground_speed)
 
@@ -319,48 +334,14 @@ func _record_race_collision(approach_speed: float, travel: Vector3, ground_speed
 			return
 
 
-func _update_kick(delta: float) -> void:
-	if motion == null or practice_ball == null or not is_on_floor() or crouched:
-		_kick_elapsed = -1.0
-		return
-	if _kick_elapsed >= 0.0:
-		_kick_elapsed += delta
-		if _kick_elapsed >= _kick_duration:
-			_kick_elapsed = -1.0
-		return
-	if not Input.is_action_just_pressed(&"kick") or velocity.length_squared() > 1.0:
-		return
-	var offset := practice_ball.global_position - global_position
-	var flat := Vector3(offset.x, 0.0, offset.z)
-	if offset.y < -0.02 or offset.y > 0.26 or flat.length() > KICK_REACH or flat.length() < 0.30:
-		return
-	if facing.global_basis.z.dot(flat.normalized()) < 0.65:
-		return
-	var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.16,
-		practice_ball.global_position, collision_mask, [get_rid(), practice_ball.get_rid()])
-	if not get_world_3d().direct_space_state.intersect_ray(query).is_empty():
-		return
-	_kick_duration = motion._clips.period(&"kick", 0.70)
-	_kick_strike = motion._clips.contact_phase(&"kick", 0.72)
-	_kick_elapsed = 0.0
-	_kick_hit = false
-
-
-func _pose_kick(delta: float) -> void:
-	var ball := practice_ball.global_position
-	var offset := ball - global_position
-	var direction := Vector3(offset.x, 0.0, offset.z).normalized()
-	var phase := _kick_elapsed / _kick_duration
-	if not _kick_hit:
-		_kick_contact = ball - direction * BALL_RADIUS
-		if phase <= _kick_strike:
-			var yaw := atan2(direction.x, direction.z)
-			facing.rotation.y = lerp_angle(facing.rotation.y, yaw, 1.0 - exp(-16.0 * delta))
-	motion.kick(phase, _kick_contact, _kick_strike, delta)
-	if not _kick_hit and phase >= _kick_strike and phase <= _kick_strike + 0.14:
-		if motion.kick_toe_position().distance_to(ball) <= BALL_RADIUS + 0.075:
-			practice_ball.apply_central_impulse(direction * KICK_IMPULSE + Vector3.UP * 0.22)
-			_kick_hit = true
+func _update_action(delta: float) -> void:
+	if motion == null or not is_on_floor() or crouched or movement_locked or race.state == Race.State.COUNTDOWN:
+		_action = null
+	elif _action != null:
+		if not _action.advance(delta):
+			_action = null
+	elif Input.is_action_just_pressed(&"kick") and is_instance_valid(practice_ball):
+		_action = BallKick.try_start(self, facing, motion, practice_ball)
 
 
 func _update_vault(delta: float) -> void:
@@ -428,7 +409,7 @@ func _update_stance(delta: float) -> void:
 		var clearance := _height_for_stance(next_stance) - crouch_shape.height
 		if clearance > 0.0 and test_move(global_transform, Vector3.UP * clearance):
 			return
-	var step := move_toward(_stance_progress, target, delta / (0.31 if target > _stance_progress else 0.36))
+	var step := move_toward(_stance_progress, target, delta / (0.35 if target > _stance_progress else 0.40))
 	if step != _stance_progress:
 		_stance_progress = step
 		_apply_stance()
@@ -541,6 +522,8 @@ func _update_wall(delta: float) -> bool:
 	var climb_input := Vector2(Input.get_axis(&"move_left", &"move_right"),
 		Input.get_axis(&"move_back", &"move_forward")).limit_length()
 	var wall := _wall as WallClimb
+	if wall != null and motion != null:
+		wall.hand_height = motion.climb_hand_height()
 	if wall != null and not wall.tree and climb_input.y > 0.1:
 		var ledge: WallLedge = WallLedge.find_grip(self, forward)
 		if ledge != null and ledge.lip.y - global_position.y <= 1.30:
@@ -556,7 +539,9 @@ func _update_wall(delta: float) -> bool:
 			_set_climb_hint("")
 			return false
 		if motion != null:
+			lower.hand_height = motion.climb_hand_height()
 			motion.begin_climb_transfer()
+		lower.begin_descent(self)
 	wall = _wall as WallClimb
 	var clip := &"mantle"
 	if wall != null:
@@ -566,7 +551,8 @@ func _update_wall(delta: float) -> bool:
 		_set_climb_hint("W   Pull up     S   Lower     F   Let go")
 	if motion != null:
 		motion.climb(_wall.feet(self), _wall.hands(self), _wall.top_blend(self), delta,
-			wall == null, clip, _wall.clip_phase(), wall.clip_rate if wall != null else 0.0)
+			clip, _wall.clip_phase(), wall.clip_rate if wall != null else 0.0,
+			_wall.lip.y - global_position.y if wall == null else INF)
 	return true
 
 
@@ -630,7 +616,7 @@ func _update_climb(delta: float) -> bool:
 				feet[side] = feet[side].lerp(exit_contact - Vector3.UP * PracticeLadder.EXIT_LIFT, finishing)
 				hands[side] = hands[side].lerp(exit_contact + Vector3.UP * 0.87 + forward * 0.08, finishing)
 		var travel_rate := clampf((_climb_height - previous_height) / (CLIMB_SPEED * delta), -1.0, 1.0)
-		motion.climb(feet, hands, finishing, delta, false, &"ladder",
+		motion.climb(feet, hands, finishing, delta, &"ladder",
 			_climb_height / (2.0 * PracticeLadder.RUNG_GAP), travel_rate)
 	return true
 
@@ -712,7 +698,7 @@ func _recover_at(point: Vector3) -> void:
 	_wall = null
 	_vault = null
 	_vault_cooldown = 0.0
-	_kick_elapsed = -1.0
+	_action = null
 	_stair_grade = 0.0
 	tread_depth = 0.32
 	_tread_support = false

@@ -1,5 +1,6 @@
 package services.system
 
+// 本地账号服务入口：初始化 SQLite accounts 表并在 127.0.0.1:8765（支持环境变量覆盖）启动 HTTP /api/ 路由。
 import cats.effect.{IO, IOApp, Resource}
 import cats.effect.unsafe.IORuntime
 import com.sun.net.httpserver.HttpServer

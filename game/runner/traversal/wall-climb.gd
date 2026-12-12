@@ -1,8 +1,10 @@
 extends "res://game/runner/traversal/wall-ledge.gd"
 
+# 墙面与树干四向攀爬控制器：管理贴面探测、表面凹凸投影修正、手脚交替抓点与卡阻自动脱手。
 const SPEED := 0.78
 const SIDE_SPEED := 0.62
-const CYCLE_TRAVEL := 0.49
+const CYCLE_TRAVEL := 0.43
+const PLANT := 0.55
 const TRIM_DEPTH := 0.24
 const BLOCKED_RELEASE_TIME := 0.45
 
@@ -15,11 +17,15 @@ class Hold:
 var tree := false
 var direction_name := &"wall-up"
 var clip_rate := 0.0
+var hand_height := 1.24
 var _origin: Vector3
 var _surface_rid: RID
 var _blocked_for := 0.0
 var _motion := Vector2.ZERO
-var _cycle := 0.0
+var _cycle := PLANT
+var _step_axis := Vector2(0.0, 1.0)
+var _reversing := false
+var _travel := 0.0
 var _last_input := Vector2.ZERO
 var _hands: Array[Hold] = [Hold.new(), Hold.new()]
 var _feet: Array[Hold] = [Hold.new(), Hold.new()]
@@ -82,6 +88,7 @@ func _has_support(body: CharacterBody3D, point: Vector3) -> bool:
 
 func advance(body: CharacterBody3D, direction: Vector2, delta: float) -> bool:
 	clip_rate = 0.0
+	_travel = 0.0
 	var position := body.global_position
 	var across := Vector3.UP.cross(normal)
 	if tree:
@@ -110,11 +117,6 @@ func advance(body: CharacterBody3D, direction: Vector2, delta: float) -> bool:
 		_blocked_for = 0.0
 	_last_input = direction
 	_motion = _motion.move_toward(direction * Vector2(SIDE_SPEED, SPEED), 4.8 * delta)
-	if absf(direction.x) > absf(direction.y):
-		direction_name = &"wall-left" if direction.x < 0.0 else &"wall-right"
-	else:
-		direction_name = &"wall-down" if direction.y < 0.0 else &"wall-up"
-
 	if _motion.y < 0.0:
 		var ground := _ray(body, position + Vector3.UP * 0.06, position + Vector3.DOWN * 0.058)
 		if not ground.is_empty() and ground.normal.y > 0.70:
@@ -124,15 +126,31 @@ func advance(body: CharacterBody3D, direction: Vector2, delta: float) -> bool:
 	if _has_support(body, start + traverse):
 		body.move_and_collide(traverse)
 	var achieved := body.global_position - start
-	var progress := Vector2(achieved.dot(across), achieved.y).length()
-	_cycle += progress / CYCLE_TRAVEL
+	var travel := Vector2(achieved.dot(across), achieved.y)
+	var progress := travel.length()
+	if progress > 0.0001:
+		# Walk the same swing backwards on a reversal. Keep both endpoints
+		# fixed in world space so a pause cannot advance an unfinished reach.
+		_reversing = travel.dot(_step_axis) < 0.0
+		_step_axis = travel.normalized() * (-1.0 if _reversing else 1.0)
+		_travel = progress
+		_cycle += travel.dot(_step_axis) / CYCLE_TRAVEL
+		if absf(travel.x) > absf(travel.y):
+			direction_name = &"wall-left" if travel.x < 0.0 else &"wall-right"
+		else:
+			direction_name = &"wall-down" if travel.y < 0.0 else &"wall-up"
 	var full_speed := (direction.normalized() * Vector2(SIDE_SPEED, SPEED)).length()
 	clip_rate = clampf(progress / (full_speed * delta), 0.0, 1.0)
-	if tree and _motion.y < 0.0:
+	if tree and travel.y < 0.0:
 		clip_rate *= -1.0
 	_update_contacts(body)
 	_blocked_for = 0.0 if progress > 0.001 else _blocked_for + delta
 	return _blocked_for < BLOCKED_RELEASE_TIME
+
+
+func begin_descent(body: CharacterBody3D) -> void:
+	direction_name = &"wall-down"
+	_update_contacts(body)
 
 
 func _update_contacts(body: CharacterBody3D) -> void:
@@ -144,29 +162,39 @@ func _update_contacts(body: CharacterBody3D) -> void:
 func _update_hold(body: CharacterBody3D, hold: Hold, side: int, hand: bool) -> void:
 	var opposite := 1 - side if hand else side
 	var phase := fposmod(_cycle + opposite * 0.5, 1.0)
-	var swinging := phase > 0.58
+	var swinging := phase > PLANT
 	if not hold.anchor.is_finite():
 		hold.anchor = _contact(body, side, hand, Vector2.ZERO)
 		hold.goal = hold.anchor
-	if swinging and not hold.swinging:
-		hold.goal = _contact(body, side, hand, _last_input * 0.17)
+	if swinging and _travel > 0.0:
+		# Keep the support locked. Re-aim the reaching pair if travel turns
+		# during the swing, aiming half a stance ahead at touchdown.
+		var lead := PLANT * 0.5 - phase + (0.0 if _reversing else 1.0)
+		var target := _contact(body, side, hand, _step_axis * lead * CYCLE_TRAVEL)
+		if _reversing:
+			if not hold.swinging:
+				hold.goal = hold.anchor
+			hold.anchor = hold.anchor.move_toward(target, 1.8 * _travel) if hold.swinging else target
+		else:
+			hold.goal = hold.goal.move_toward(target, 1.8 * _travel) if hold.swinging else target
 	elif not swinging and hold.swinging:
-		hold.anchor = hold.goal
+		if not _reversing:
+			hold.anchor = hold.goal
 	hold.swinging = swinging
-	var motion := smoothstep(0.58, 1.0, phase)
-	hold.position = hold.anchor.lerp(hold.goal, motion) + normal * sin(PI * motion) * 0.10
+	var motion := smoothstep(PLANT, 1.0, phase)
+	hold.position = hold.anchor.lerp(hold.goal, motion) + normal * sin(PI * motion) * (0.065 if hand else 0.08)
 
 
 func _contact(body: CharacterBody3D, side: int, hand: bool, reach: Vector2) -> Vector3:
 	var across := normal.cross(Vector3.UP)
-	var width := (0.15 if tree else 0.18) if hand else 0.11
+	var width := (0.11 if tree else 0.16) if hand else 0.14
 	var x := width * (1.0 if side == 0 else -1.0) - reach.x
-	var height := (1.35 if hand else 0.23) + reach.y
+	var height := (hand_height if hand else 0.14) + reach.y
 	var center := body.global_position + across * x + Vector3.UP * height
 	var hit := _surface(body, center)
 	if hit.is_empty():
 		return center - normal * (0.30 if hand else 0.18)
-	return hit.position + normal * (0.024 if hand else 0.12)
+	return hit.position + normal * (0.055 if hand else 0.09)
 
 
 func clip_phase() -> float:

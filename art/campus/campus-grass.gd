@@ -1,7 +1,9 @@
 extends Node3D
 
+# 校园草坪多实例渲染器：从 data/grass-scatter.json 读取 12m 分块草地密度，
+# 围绕相机/玩家按近远两级 LOD 异步生成 MultiMesh 草丛，并可避让椭圆赛道草地/泥地路面。
 const Course := preload("res://game/race/race-course.gd")
-const SCATTER := preload("res://art/campus/grass-scatter.json")
+const SCATTER := preload("res://art/campus/data/grass-scatter.json")
 const NEAR_RADIUS := 26.0
 const OUTER_RADIUS := 57.0
 const HYSTERESIS := 5.0

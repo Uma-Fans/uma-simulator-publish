@@ -1,5 +1,7 @@
 extends RefCounted
 
+# 动作重定向器：将 UniMate 24 关节规范骨架的烘焙 GLB 相对 rest 旋转逐帧映射到目标显示骨架，
+# 保持目标骨段长度并将 Hip 位移按头踝跨度比换算，同时为 run 自动搜索同脚着地循环窗口并测算地面步速。
 const RunnerClip := preload("res://game/runner/pose/runner-clip.gd")
 const BONES := RunnerClip.BODY_BONES
 const FORWARD_GAITS := [&"walk", &"jog", &"run", &"sprint"]

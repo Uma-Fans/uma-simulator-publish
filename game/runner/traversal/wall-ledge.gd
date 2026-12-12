@@ -1,6 +1,6 @@
 extends RefCounted
 
-# A grip belongs to one measured wall face and its walkable landing.
+# 檐口攀缘/翻上控制器：探测墙顶边缘与可站立平台，负责从悬垂拉上平台或从平台边缘反身下墙。
 const REACH := 1.59
 const STANDOFF := 0.36
 const TOP_CLEARANCE := 0.045
@@ -120,7 +120,7 @@ func hands(body: CharacterBody3D) -> Array[Vector3]:
 		var released := body.global_position + across * (0.19 * sign_value) + Vector3.UP * 0.88
 		# Once the leading shoe bears weight, the hands can release for balance.
 		var release := smoothstep(lip.y - 0.54, lip.y - 0.03, body.global_position.y)
-		targets.append(grip.lerp(released - normal * 0.15 * (1.0 - top_blend(body)), release))
+		targets.append(grip.lerp(released - (normal * 0.40 + Vector3.UP * 0.20) * (1.0 - top_blend(body)), release))
 	return targets
 
 
@@ -129,18 +129,27 @@ func feet(body: CharacterBody3D) -> Array[Vector3]:
 	var targets: Array[Vector3] = []
 	var height := body.global_position.y
 	for sign_value: float in [1.0, -1.0]:
-		var base := _hang + across * (0.11 * sign_value)
+		var lateral := across * (0.13 * sign_value)
+		var base := _hang + lateral
 		if _supported_at_base:
 			base.y -= TOP_CLEARANCE
 		else:
 			base += Vector3.UP * 0.19 - normal * 0.20
 		var leading := sign_value > 0.0
-		var planted := lip + across * (0.11 * sign_value) - normal * (0.10 if leading else 0.29)
-		var swing := smoothstep(_hang.y, lip.y - 0.32, height) if leading else smoothstep(lip.y - 0.30, lip.y + TOP_CLEARANCE, height)
-		var foot := base.lerp(planted, swing)
-		# Clear the vertical face before bringing the toe over the lip.
-		foot.y += sin(PI * swing) * (0.22 if leading else 0.16)
-		foot += normal * sin(PI * swing) * 0.15
-		var neutral := body.global_position + across * (0.11 * sign_value) - Vector3.UP * TOP_CLEARANCE
+		# On a tall face, take a final foothold below the lip. Leaving the
+		# trailing foot at the original hang would stretch the leg by a metre.
+		var brace := lip + lateral + normal * 0.15 - Vector3.UP * (0.53 if leading else 0.64)
+		var lift_start := _hang.y + (0.0 if leading else 0.22)
+		if brace.y - lift_start > 0.12:
+			var lift := smoothstep(lift_start, brace.y, height)
+			base = base.lerp(brace, lift)
+		var planted := lip + lateral - normal * (0.08 if leading else 0.21)
+		var swing := smoothstep(maxf(_hang.y, lip.y - 0.60), lip.y - 0.07, height) if leading \
+			else smoothstep(lip.y - 0.42, lip.y + TOP_CLEARANCE, height)
+		# Lift before crossing the edge. The leading leg takes the weight
+		# before the second shoe moves onto the deck.
+		var foot := base.lerp(planted, smoothstep(0.46, 1.0, swing))
+		foot.y = lerpf(base.y, lip.y, swing) + sin(PI * swing) * 0.114
+		var neutral := body.global_position + lateral - Vector3.UP * TOP_CLEARANCE
 		targets.append(foot.lerp(neutral, smoothstep(0.42, 1.0, top_blend(body))))
 	return targets

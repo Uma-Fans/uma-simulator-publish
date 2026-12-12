@@ -24,7 +24,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var scene := CAMPUS.instantiate()
 	root.add_child(scene)
-	runner = scene.get_node("SpecialWeek")
+	runner = scene.get_node("Player")
 	arm = runner.get_node("CameraArm")
 	await physics_frame
 

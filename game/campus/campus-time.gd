@@ -1,7 +1,9 @@
 extends Node3D
 
+# 校园 24 分钟昼夜与光照系统：驱动太阳/月亮轨道、自定义天空 Shader、雾效及灯具发光强度，
+# 支持按 T 键快速平滑过渡到下一个预设时段（黎明/上午/黄昏/夜间）。
 const SKY_SHADER := preload("res://game/campus/campus-sky.gdshader")
-const PANORAMA := preload("res://art/campus/courtyard-sky.hdr")
+const PANORAMA := preload("res://art/campus/textures/courtyard-sky.hdr")
 const TIME_STOPS := [6.1, 10.2, 17.85, 22.0]
 const FAST_FORWARD_SECONDS := 2.4
 

@@ -304,6 +304,18 @@ func _finish_race(model_count: int) -> float:
 			break
 	Input.action_release(&"move_left")
 	_check(race._player.course_position.y < Course.INNER_EDGE + 2.2, "Gate %d could only reach track offset %.2f m" % [race._player.gate, race._player.course_position.y])
+	for tick in 360:
+		var all_rivals_entered := race._player.course_position.x >= 35.0
+		if all_rivals_entered:
+			for entrant in race._entrants.slice(1):
+				if entrant.progress.distance < 30.0:
+					all_rivals_entered = false
+					break
+		if all_rivals_entered:
+			break
+		var point := race._player.course_position
+		_aim_player(Course.point_at(point.x + 2.6, -15.0) - race.player.position)
+		await physics_frame
 	for entrant in race._entrants.slice(1):
 		_check(entrant.course_position.y < -5.5, "A rival failed to move inside on the opening straight or bend")
 	var saw_wait := false

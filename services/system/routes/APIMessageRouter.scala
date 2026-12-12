@@ -1,5 +1,7 @@
 package services.system.routes
 
+// 声明式 API 路由器：按「类名去掉 Message 后缀并小写」自动映射 /api/<name>，
+// 统一校验 POST + JSON + 请求体上限（4KB），并将数据库连接传入对应 APIMessage.plan 执行。
 import cats.effect.{IO, Resource}
 import cats.effect.unsafe.IORuntime
 import com.sun.net.httpserver.{HttpExchange, HttpHandler}

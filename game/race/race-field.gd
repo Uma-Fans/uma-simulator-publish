@@ -1,9 +1,9 @@
 extends Node3D
 
+# 赛道现场构建器：运行时在校园跑道位置铺设连续草地/泥地路面、内外侧护栏、起跑白线以及终点指示牌。
 const Course := preload("res://game/race/race-course.gd")
 const Surface := preload("res://game/race/track-surface.gdshader")
 const ANIME_ART := "res://art/race/hishi-amazon-anime.png"
-const FALLBACK_ART := "res://art/race/finish-amazon.png"
 const TRACK_HEIGHT := 0.034
 const CURVE_SEGMENTS := 48
 const ENTRANCE_HALF_WIDTH := 3.0
@@ -135,11 +135,8 @@ func _build_start_sign() -> void:
 		_box(signpost, Vector3(side * 0.67, 0.48, -0.04), Vector3(0.12, 0.96, 0.13), frame)
 
 	var artwork: Texture2D
-	for path: String in [ANIME_ART, FALLBACK_ART]:
-		if ResourceLoader.exists(path, "Texture2D"):
-			artwork = load(path) as Texture2D
-			if artwork != null:
-				break
+	if ResourceLoader.exists(ANIME_ART, "Texture2D"):
+		artwork = load(ANIME_ART) as Texture2D
 	if artwork != null:
 		var material := StandardMaterial3D.new()
 		material.albedo_texture = artwork

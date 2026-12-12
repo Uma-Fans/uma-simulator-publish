@@ -1,5 +1,6 @@
 package services.accounts.api
 
+// 注册账号消息（/api/registeraccount）：校验用户名与密码规范、生成随机盐 PBKDF2 摘要并写入账号表（重名返回 409）。
 import cats.effect.IO
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.{deriveDecoder, deriveEncoder}

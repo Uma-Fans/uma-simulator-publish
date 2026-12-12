@@ -1,5 +1,7 @@
 extends Node
 
+# 角色肖像渲染器与缓存（Autoload）：在独立 SubViewport 中使用正交相机按头踝跨度自动构图并对齐发饰顶部，
+# 渲染结果按模型路径与修改时间戳缓存到 user://portraits-v4。
 const Runner := preload("res://game/runner/runner.gd")
 const RunnerScene := preload("res://game/runner/runner.tscn")
 const CACHE := "user://portraits-v4"
@@ -49,12 +51,11 @@ func _build_queue() -> void:
 	DirAccess.make_dir_recursive_absolute(folder)
 	while not _queued.is_empty():
 		var path: String = _queued.pop_front()
-		var skin := _skin_path(path)
-		var version := "%s:%d" % [skin, FileAccess.get_modified_time(skin)]
+		var version := "%s:%d" % [path, FileAccess.get_modified_time(path)]
 		var file := CACHE.path_join(version.sha256_text().left(20) + ".png")
 		var portrait := Image.load_from_file(file) if FileAccess.file_exists(file) else null
 		if portrait == null or portrait.is_empty():
-			portrait = await _render(path, skin)
+			portrait = await _render(path)
 			if portrait != null and not portrait.is_empty():
 				portrait.save_png(file)
 		if portrait != null and not portrait.is_empty():
@@ -62,13 +63,13 @@ func _build_queue() -> void:
 	_building = false
 
 
-func _render(path: String, skin: String) -> Image:
-	if not ResourceLoader.exists(skin, "PackedScene"):
+func _render(path: String) -> Image:
+	if not ResourceLoader.exists(path, "PackedScene"):
 		return null
-	var status := ResourceLoader.load_threaded_request(skin, "PackedScene")
-	while status == OK and ResourceLoader.load_threaded_get_status(skin) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+	var status := ResourceLoader.load_threaded_request(path, "PackedScene")
+	while status == OK and ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		await get_tree().process_frame
-	var scene := ResourceLoader.load_threaded_get(skin) as PackedScene if status == OK else load(skin) as PackedScene
+	var scene := ResourceLoader.load_threaded_get(path) as PackedScene if status == OK else load(path) as PackedScene
 	if scene == null:
 		return null
 	if _studio == null:
@@ -133,12 +134,6 @@ func _build_studio() -> void:
 	_studio.add_child(_model)
 	_model.facing.rotation.y = 0.0
 	_model.set_physics_process(false)
-
-
-static func _skin_path(path: String) -> String:
-	if path == Runner.LOCAL_CHARACTER and ResourceLoader.exists(Runner.DETAIL_CHARACTER, "PackedScene"):
-		return Runner.DETAIL_CHARACTER
-	return path
 
 
 static func _silhouette() -> Image:

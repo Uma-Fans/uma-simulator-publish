@@ -1,6 +1,7 @@
 extends RefCounted
 
-# Input selects an intent. The pose follows achieved movement and traversal.
+# 运动控制纯逻辑：根据输入与地面支持状态计算步态（走/慢跑/跑）、蓄力加速、转向制动与跳跃状态机。
+# 不直接改动节点位置，由 runner.gd 每帧消费输出速度并应用到胶囊体。
 enum Gait { WALK, JOG, RUN }
 enum Flight { GROUNDED, LOAD, JUMP, DOUBLE_JUMP, FALL }
 const GAITS: Array[StringName] = [&"walk", &"jog", &"run"]

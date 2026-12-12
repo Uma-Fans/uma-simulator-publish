@@ -1,5 +1,6 @@
 extends RefCounted
 
+# 低矮障碍自动翻越规划器：检测高度 0.28~0.83 m、深度 <=0.82 m 且落点可站立的障碍物，生成越障轨迹与手撑点。
 const MIN_HEIGHT := 0.28
 const MAX_HEIGHT := 0.83
 const MAX_DEPTH := 0.82

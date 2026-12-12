@@ -1,6 +1,6 @@
 # Tracen Academy 3D exploration and training game
 
-The playable Godot prototype opens on the running meet menu. Players choose a character and explore the Academy alongside other trainees on a 24-minute day cycle. At the training oval they can choose eight rivals and race on Grassland or Mudland or time a solo practice lap. The local roster includes 39 rigged models. Special Week uses her approved motion library. The other roster entries use their own generated runs on level ground. [Run the prototype](../README.md) · [Review the code and checks](project-structure.md)
+The playable Godot prototype opens on the running meet menu. Players choose a character and explore the Academy alongside other trainees on a 24-minute day cycle. At the training oval they can choose eight rivals and race on Grassland or Mudland or time a solo practice lap. All 39 rigged models in the local roster share the unified pipeline under `art/characters/` and `art/characters/motions/`. [Run the prototype](../README.md) · [Review the code and checks](project-structure.md)
 
 The packaged **macOS and Windows** demo adds login and persistence. On return, a player should recover their selected character, last campus landmark and personal best.
 
@@ -8,11 +8,11 @@ The packaged **macOS and Windows** demo adds login and persistence. On return, a
 
 | Milestone | Status | Next acceptance check |
 | --- | --- | --- |
-| [1. Make the campus playable](milestone-1-campus.md) | Playable campus and third-person runner are in Godot. | New players find the track from the gate and reach it without getting caught on the route. |
+| 1. Make the campus playable | Playable campus and third-person runner are in Godot. | New players find the track from the gate and reach it without getting caught on the route. |
 | 2. Build the running meet | The Academy oval hosts both surfaces, with in-world race entry, four running styles chosen before the start, character-based rival pacing, two-lap timing and an animated results reveal. | Tune rival difficulty and each surface using repeat races with the release roster. |
 | 3. Connect accounts and progress | Local Scala registration and sign-in are available. Persistent race and campus progress are planned. | Two accounts can use the same installation. After restarting the game and service, each player resumes at the correct landmark with their own best time. |
-| [4. Finish Tracen](campus-art-production.md) and the roster | Campus art, furnished rooms and local character switching are in the prototype. | Validate the selected release models on the same route and lap, including grounded starts, stops and turns. |
-| 5. Package the desktop demo | Planned. | A tester on each desktop platform can start with a fresh database, register, complete a lap and recover the result after relaunch. |
+| [4. Finish Tracen](campus-sections.md) and the roster | Campus art, furnished rooms, local character switching and unified 24-action motion libraries for all 39 characters are in the prototype. | Validate the selected release models on the same route and lap, including grounded starts, stops and turns. |
+| 5. Package the desktop demo | Public macOS and Windows builds ship in `v1.0.0`. | A tester on each desktop platform can start with a fresh database, register, complete a lap and recover the result after relaunch. |
 
 ## How the three tools fit together
 
@@ -23,7 +23,7 @@ The packaged **macOS and Windows** demo adds login and persistence. On return, a
 ## Demo assumptions and final checks
 
 - **Campus scope:** one connected outdoor route. Make the academy entrance recognizable from the front gate and the track easy to find from the courtyard. The main building can serve as an exterior landmark for this release.
-- **Asset dependency:** the tracked project ships with a proxy. Special Week is the local reference rig, and the selector also lists compatible GLBs installed under `art/characters/`. The packaged demo needs redistribution rights for its chosen models. [Local roster setup](../design/characters/README.md)
+- **Asset dependency:** the tracked project ships with a proxy. The selector lists all compatible GLBs installed under `art/characters/` (with `special-week.glb` as the default when installed). The packaged demo needs redistribution rights for its chosen models. [Local roster setup](../design/characters/README.md)
 - **Deployment:** each demo machine currently runs its own local Scala service and SQLite account database. For future result saving, keep the result visible on a failed request and confirm the save after the service acknowledges it.
 - **Acceptance:** test both characters on both platforms, including a slower second lap, a faster retry, a skipped checkpoint, a lost save response, and a server restart. The decisive test is whether a new player can find the track unaided, set a time, and come back later to beat it.
 

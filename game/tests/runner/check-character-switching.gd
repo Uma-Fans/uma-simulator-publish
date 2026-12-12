@@ -14,7 +14,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var campus := CAMPUS.instantiate()
 	root.add_child(campus)
-	var runner := campus.get_node("SpecialWeek") as Runner
+	var runner := campus.get_node("Player") as Runner
 	var menu := campus.get_node("Controls/CharacterMenu") as CharacterMenu
 	var choices := menu.get_node("%Choices") as ItemList
 	var switch := menu.get_node("%Switch") as Button
@@ -62,6 +62,11 @@ func _run() -> void:
 		_check(runner.active_character_path == path, "The picker did not activate %s." % path)
 		_check(runner.global_position == location, "Switching should preserve the player position.")
 		_check((runner.motion != null) == not path.is_empty(), "Unexpected pose solver for %s." % path)
+		if runner.motion != null:
+			var rig := runner.motion.rig
+			var wrist := rig.get_bone_global_pose(rig.find_bone(&"Wrist_L")).origin
+			var shoulder := rig.get_bone_global_pose(rig.find_bone(&"Arm_L")).origin
+			_check((rig.global_basis * (shoulder - wrist)).y > 0.20, "First frame showed the bind pose for %s" % path)
 		await process_frame
 
 	print("Character switching checked for %d models and the proxy." % (paths.size() - 1))

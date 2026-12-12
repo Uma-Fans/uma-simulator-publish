@@ -1,5 +1,7 @@
 extends RefCounted
 
+# 椭圆赛道数学定义：基于两段 94m 直道与半径 30m 半圆（单圈 376.5m，两圈共 753m）提供路径投影、
+# 横向偏移坐标转换与草地/泥地赛道参数。
 # The primary oval and its existing start stripe in the Academy scene.
 const LEFT := -42.0
 const RIGHT := 52.0

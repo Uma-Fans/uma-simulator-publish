@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://game/campus/campus-collision.gd" id="2_collision"]
 [ext_resource type="PackedScene" path="res://game/runner/runner.tscn" id="3_runner"]
 [ext_resource type="Script" path="res://game/campus/campus-doors.gd" id="5_doors"]
-[ext_resource type="Script" path="res://game/campus/academy-residents.gd" id="7_residents"]
+[ext_resource type="Script" path="res://game/campus/campus-residents.gd" id="7_residents"]
 [ext_resource type="Script" path="res://game/campus/campus-time.gd" id="6_time"]
 [ext_resource type="PackedScene" path="res://game/ui/character-menu.tscn" id="8_characters"]
 
@@ -20,7 +20,7 @@ script = ExtResource("0_entry")
 script = ExtResource("2_collision")
 campus = NodePath("../Campus/Campus")
 
-[node name="SpecialWeek" parent="." node_paths=PackedStringArray("climb_hint", "race_hint") instance=ExtResource("3_runner")]
+[node name="Player" parent="." node_paths=PackedStringArray("climb_hint", "race_hint") instance=ExtResource("3_runner")]
 position = Vector3(0, 0.12, 4)
 collision_mask = 5
 climb_hint = NodePath("../Controls/ClimbPrompt")
@@ -29,12 +29,12 @@ race_hint = NodePath("../Controls/RacePrompt")
 [node name="Doors" type="Node3D" parent="." node_paths=PackedStringArray("campus", "player", "prompt")]
 script = ExtResource("5_doors")
 campus = NodePath("../Campus/Campus")
-player = NodePath("../SpecialWeek")
+player = NodePath("../Player")
 prompt = NodePath("../Controls/DoorPrompt")
 
 [node name="Residents" type="Node3D" parent="." node_paths=PackedStringArray("player", "doors")]
 script = ExtResource("7_residents")
-player = NodePath("../SpecialWeek")
+player = NodePath("../Player")
 doors = NodePath("../Doors")
 
 [node name="CampusTime" type="Node3D" parent="." node_paths=PackedStringArray("campus", "world", "clock_label")]
@@ -105,9 +105,9 @@ theme_override_font_sizes/font_size = 19
 horizontal_alignment = 2
 
 [node name="CharacterMenu" parent="Controls" node_paths=PackedStringArray("runner") instance=ExtResource("8_characters")]
-runner = NodePath("../../SpecialWeek")
+runner = NodePath("../../Player")
 
 
 [node name="RunningRace" parent="." node_paths=PackedStringArray("player", "campus") instance=ExtResource("9_race")]
-player = NodePath("../SpecialWeek")
+player = NodePath("../Player")
 campus = NodePath("../Campus/Campus")

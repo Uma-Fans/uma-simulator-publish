@@ -1,9 +1,11 @@
 extends Control
 
+# 角色选择弹窗：用于校园内按 Tab 实时换人，左侧展示角色头像网格，右侧同步展示五维能力与适性详情卡。
 const Runner := preload("res://game/runner/runner.gd")
 const Roster := preload("res://game/ui/character-roster.gd")
 const Style := preload("res://game/ui/meet-theme.gd")
 const Grid := preload("res://game/ui/character-grid.gd")
+const RunnerProfileCard := preload("res://game/ui/runner-profile-card.gd")
 const Session := preload("res://game/app/game-session.gd")
 
 signal character_chosen(path: String)
@@ -13,6 +15,7 @@ signal character_chosen(path: String)
 var _initial_path := ""
 var _restore_mouse_capture := false
 var _was_paused := false
+var _profile_card: RunnerProfileCard
 
 @onready var _choices: Grid = %Choices
 @onready var _status: Label = %Status
@@ -22,8 +25,25 @@ var _was_paused := false
 func _ready() -> void:
 	theme = Style.make()
 	$Backdrop.color = Style.SCRIM
-	$Center/Panel.add_theme_stylebox_override("panel", Style.box(Style.PANEL, Style.EDGE, 22, 14))
-	_choices.configure(6, 128, 96, 410)
+	var panel_skin := Style.box(Style.PANEL, Style.WHITE, 0, 16)
+	panel_skin.set_border_width_all(2)
+	panel_skin.shadow_color = Color(0.35, 0.20, 0.10, 0.25)
+	panel_skin.shadow_size = 14
+	panel_skin.shadow_offset = Vector2(0, 6)
+	$Center/Panel.add_theme_stylebox_override("panel", panel_skin)
+
+	var shell: VBoxContainer = $Center/Panel/Shell
+	var header := Style.header_bar("Choose your runner")
+	shell.add_child(header)
+	shell.move_child(header, 0)
+
+	var body: HBoxContainer = $Center/Panel/Shell/Margin/Content/Body
+	_profile_card = RunnerProfileCard.new()
+	_profile_card.custom_minimum_size.x = 460
+	_profile_card.setup(false)
+	body.add_child(_profile_card)
+
+	_choices.configure(4, 112, 82, 415)
 	_choices.item_selected.connect(_select)
 	_choices.item_activated.connect(_choose)
 	_switch.pressed.connect(_confirm)
@@ -63,6 +83,7 @@ func open(current_path: String) -> void:
 		_show_status("No local character models installed.")
 	else:
 		_show_status("")
+	_profile_card.display(_initial_path)
 	_switch.disabled = true
 	_choices.grab_focus()
 	_choices.ensure_current_is_visible()
@@ -79,7 +100,9 @@ func _add_choice(path: String) -> void:
 
 
 func _select(index: int) -> void:
-	_switch.disabled = _choices.get_item_metadata(index) == _initial_path
+	var path: String = _choices.get_item_metadata(index)
+	_profile_card.display(path)
+	_switch.disabled = path == _initial_path
 	_show_status("")
 
 

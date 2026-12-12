@@ -31,43 +31,55 @@ grow_horizontal = 2
 grow_vertical = 2
 
 [node name="Panel" type="PanelContainer" parent="Center"]
-custom_minimum_size = Vector2(874, 0)
+custom_minimum_size = Vector2(990, 0)
 layout_mode = 2
 
-[node name="Content" type="VBoxContainer" parent="Center/Panel"]
+[node name="Shell" type="VBoxContainer" parent="Center/Panel"]
 layout_mode = 2
-theme_override_constants/separation = 13
+theme_override_constants/separation = 0
 
-[node name="Heading" type="Label" parent="Center/Panel/Content"]
+[node name="Margin" type="MarginContainer" parent="Center/Panel/Shell"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 32
-text = "Choose your runner"
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
 
-[node name="Choices" type="ItemList" parent="Center/Panel/Content"]
+[node name="Content" type="VBoxContainer" parent="Center/Panel/Shell/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Body" type="HBoxContainer" parent="Center/Panel/Shell/Margin/Content"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Choices" type="ItemList" parent="Center/Panel/Shell/Margin/Content/Body"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
+size_flags_horizontal = 3
 script = ExtResource("2_grid")
 
-[node name="Status" type="Label" parent="Center/Panel/Content"]
+[node name="Status" type="Label" parent="Center/Panel/Shell/Margin/Content"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 autowrap_mode = 2
 
-[node name="Actions" type="HBoxContainer" parent="Center/Panel/Content"]
+[node name="Actions" type="HBoxContainer" parent="Center/Panel/Shell/Margin/Content"]
 layout_mode = 2
 theme_override_constants/separation = 10
 alignment = 2
 
-[node name="Cancel" type="Button" parent="Center/Panel/Content/Actions"]
+[node name="Cancel" type="Button" parent="Center/Panel/Shell/Margin/Content/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(98, 41)
+custom_minimum_size = Vector2(104, 42)
 layout_mode = 2
 text = "Cancel"
 
-[node name="Switch" type="Button" parent="Center/Panel/Content/Actions"]
+[node name="Switch" type="Button" parent="Center/Panel/Shell/Margin/Content/Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(132, 41)
+custom_minimum_size = Vector2(148, 42)
 layout_mode = 2
 theme_type_variation = &"PrimaryButton"
 disabled = true

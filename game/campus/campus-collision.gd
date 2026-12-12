@@ -1,5 +1,7 @@
 extends Node3D
 
+# 校园静态碰撞构建器：启动时从 campus.glb 建筑/地面/家具网格生成三角面与树干圆柱碰撞体，
+# 跳过水面、树叶、文字及由 RaceField 运行时替换的旧赛道网格，并按共享网格缓存加速构造。
 const Course := preload("res://game/race/race-course.gd")
 
 # Use the architectural and ground surfaces from the campus export. Water,
@@ -130,6 +132,18 @@ func _has_bark(mesh: Mesh) -> bool:
 
 
 func _solid_faces(mesh: Mesh, fountain := false) -> PackedVector3Array:
+	# One solid per fitted piece. Avoid cooking every bed rail and ball into
+	# the world collider. The caller caches these faces per shared mesh.
+	if mesh.get_surface_count() == 1 and mesh.surface_get_material(0) != null \
+			and mesh.surface_get_material(0).resource_name == &"Academy furnishings":
+		var bounds := mesh.get_aabb()
+		var box := BoxMesh.new()
+		box.size = bounds.size
+		var hull := box.get_faces()
+		for i in hull.size():
+			hull[i] += bounds.get_center()
+		return hull
+
 	var faces := PackedVector3Array()
 	for surface in mesh.get_surface_count():
 		var material := mesh.surface_get_material(surface)
