@@ -1,0 +1,7 @@
+[
+  {"kind":"Sprint","facility":"south-straight","base":{"speed":10,"stamina":0,"power":4,"guts":0,"wit":0},"points":4,"energy":-20},
+  {"kind":"Swimming","facility":"indoor-pool","base":{"speed":0,"stamina":10,"power":0,"guts":4,"wit":0},"points":4,"energy":-20},
+  {"kind":"Cycling","facility":"cycle-circuit","base":{"speed":0,"stamina":4,"power":0,"guts":10,"wit":0},"points":4,"energy":-20},
+  {"kind":"Football","facility":"football-pitch","base":{"speed":4,"stamina":0,"power":10,"guts":0,"wit":0},"points":4,"energy":-20},
+  {"kind":"Study","facility":"reading-room","base":{"speed":0,"stamina":0,"power":0,"guts":0,"wit":8},"points":10,"energy":5}
+]

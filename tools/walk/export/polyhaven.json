@@ -1,0 +1,472 @@
+{
+  "kloofendal_48d_partly_cloudy_puresky": {
+    "authors": [
+      "Greg Zaal",
+      "Jarod Guest"
+    ],
+    "width_mm": null,
+    "files": {
+      "hdri": [
+        "kloofendal_48d_partly_cloudy_puresky_4k.hdr",
+        "3061c00a16ecae748e84fd6c44c04804f539c118bb66325db858bad87b11bf88"
+      ]
+    }
+  },
+  "yellow_brick": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "yellow_brick_diff_1k.jpg",
+        "babf44008391330321730aed4334d4d9c9de35af6b2e50c4bac0ffaf384a36df"
+      ],
+      "nor_gl": [
+        "yellow_brick_nor_gl_1k.jpg",
+        "f0b1ed10580c98b5bd84f87864732a91a61e66b1e9c60241831e361c0a5a21cb"
+      ],
+      "Rough": [
+        "yellow_brick_rough_1k.jpg",
+        "23270a57ecfafe379acc5b11279c88da6607a0b94e6b9ef8fca4d7d7e92048fb"
+      ],
+      "Displacement": [
+        "yellow_brick_disp_1k.jpg",
+        "07721e5ecbe7249025d7dd29c040adda79abca3a1c0c3588b18b9528f5a9db0f"
+      ]
+    }
+  },
+  "red_bricks_04": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 2500,
+    "files": {
+      "Diffuse": [
+        "red_bricks_04_diff_1k.jpg",
+        "c3a51662fd3e859242d949843e88e8ca7ae50dd3bb57c4cad5b544d0a16111cd"
+      ],
+      "nor_gl": [
+        "red_bricks_04_nor_gl_1k.jpg",
+        "cb9d3da93ef192ddbe5f649b15bd940fe2631bb8715002ff31a0f19294b354da"
+      ],
+      "Rough": [
+        "red_bricks_04_rough_1k.jpg",
+        "793b7206535ccdfe285d4f90366019cb13c56bae9cdcefab6bb49065155875dd"
+      ],
+      "Displacement": [
+        "red_bricks_04_disp_1k.jpg",
+        "05214a5bc76336117320ace2b06ff082d1591f83794d20893b26aab8236b7888"
+      ]
+    }
+  },
+  "red_brick_03": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 1000,
+    "files": {
+      "Diffuse": [
+        "red_brick_03_diff_1k.jpg",
+        "9c58254c099b2d211478f50a427fcdde622af24249ff2e94da41fb836f8c857f"
+      ],
+      "nor_gl": [
+        "red_brick_03_nor_gl_1k.jpg",
+        "9bfd45e24720d851017c1e1678b70219c72239b2ac6b25e11d57d458bdab8503"
+      ],
+      "Rough": [
+        "red_brick_03_rough_1k.jpg",
+        "cd865623c1422926848024e877103e9dfe857b2ca8221fce49264b74c9ff48b1"
+      ],
+      "Displacement": [
+        "red_brick_03_disp_1k.jpg",
+        "f9b3d914eadabd2bd519d20f73e7e26ca4fdaeb10a52e0b5af22d81d2ecb2b23"
+      ]
+    }
+  },
+  "gravel_concrete_04": {
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "gravel_concrete_04_diff_1k.jpg",
+        "04e0a3e81efe3b23209c6beec012e600652ff81534d9aa5931996f34bd29cdff"
+      ],
+      "nor_gl": [
+        "gravel_concrete_04_nor_gl_1k.jpg",
+        "f0ba872db96d12b1bbba81757e075e756d12765fbac621c6e24c57dd9e0a103a"
+      ],
+      "Rough": [
+        "gravel_concrete_04_rough_1k.jpg",
+        "b0e9c76fd64c514b83fd54500dcbab7e97b9c7de2f6e536ea1c9e97eaf54c32c"
+      ],
+      "Displacement": [
+        "gravel_concrete_04_disp_1k.jpg",
+        "52b425fe65ab3e893bfe42e458cc1916efc0fa56815549732379d0b8652b8bc8"
+      ]
+    }
+  },
+  "white_plaster_02": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 1000,
+    "files": {
+      "Diffuse": [
+        "white_plaster_02_diff_1k.jpg",
+        "a1ebbe091bd1ae93d2abd5de8d69f9003a8d0ee6532bcf9a87c2492c97051f23"
+      ],
+      "nor_gl": [
+        "white_plaster_02_nor_gl_1k.jpg",
+        "eb572ca3630d5bfde72e2601b1f02412da23ca005cd19384dced8690be4cb783"
+      ],
+      "Rough": [
+        "white_plaster_02_rough_1k.jpg",
+        "4ff1fe957cd161b07f721fe6c28a9459c8c2e8ec65627a26c16e483a07c80d85"
+      ],
+      "Displacement": [
+        "white_plaster_02_disp_1k.jpg",
+        "72c6b1f2015cc35c0323c514be5b36a6460917336783aa7fe1200845f38ce56b"
+      ]
+    }
+  },
+  "granite_tile_04": {
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "granite_tile_04_diff_1k.jpg",
+        "b9398f9d9a2b0aa66cb869bbcff4582a686f90aaefb1b03dea872db15369de61"
+      ],
+      "nor_gl": [
+        "granite_tile_04_nor_gl_1k.jpg",
+        "985ee06cbf14c8cfdcead64761bc8eaeebe489a5b5572f846d4d5de60407a075"
+      ],
+      "Rough": [
+        "granite_tile_04_rough_1k.jpg",
+        "657b6a1c7c96a9b9cf43e02bd32c46acfa7fdc4fc44e20ef1bc5be7d9df84656"
+      ],
+      "Displacement": [
+        "granite_tile_04_disp_1k.jpg",
+        "640cf9fd255b27885c20a4783f03d913d1ef23c59bfbdcf382177e682898fd8e"
+      ]
+    }
+  },
+  "wood_table_001": {
+    "authors": [
+      "Dimitrios Savva",
+      "Rico Cilliers"
+    ],
+    "width_mm": 1500,
+    "files": {
+      "Diffuse": [
+        "wood_table_001_diff_1k.jpg",
+        "460dd08d240f4a1f02982415048c3c5c200f385db212da18dc7e2df68bf4d0be"
+      ],
+      "nor_gl": [
+        "wood_table_001_nor_gl_1k.jpg",
+        "9bf7ddf5721e225c20290f1772ae37f9bdfd49658f6d458259eb794e2149d3cf"
+      ],
+      "Rough": [
+        "wood_table_001_rough_1k.jpg",
+        "a2ca9ae89dfe7b8e2e5e92f0aa43467845417de8a50205b5852ef0d57c7624f9"
+      ],
+      "Displacement": [
+        "wood_table_001_disp_1k.jpg",
+        "c89e5e29620cb784fcef4081baf224f014940c4a0cd7daf025d0e9255f52c9f0"
+      ]
+    }
+  },
+  "asphalt_02": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 3000,
+    "files": {
+      "Diffuse": [
+        "asphalt_02_diff_1k.jpg",
+        "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed"
+      ],
+      "nor_gl": [
+        "asphalt_02_nor_gl_1k.jpg",
+        "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3"
+      ],
+      "Rough": [
+        "asphalt_02_rough_1k.jpg",
+        "70ba3edc65525eb4dc366cf010ca7ae0bd34e0251ff0225c2dad627a873d0712"
+      ],
+      "Displacement": [
+        "asphalt_02_disp_1k.jpg",
+        "9e651a0fdb6f9749e9cd7a85b0f470b76c4b1a96837bd7ff30fb5f6bea92d3f1"
+      ]
+    }
+  },
+  "park_dirt": {
+    "authors": [
+      "Christopher Melani"
+    ],
+    "width_mm": 3000,
+    "files": {
+      "Diffuse": [
+        "park_dirt_diff_1k.jpg",
+        "5c4b518f993c845b25a8d1a54b35b8657b85f93c21c54df7802f33b02771dcc1"
+      ],
+      "nor_gl": [
+        "park_dirt_nor_gl_1k.jpg",
+        "36a3a8e06857090a8fa3ea19e23366ba80d14f016fa12567d496f8576a3af397"
+      ],
+      "Rough": [
+        "park_dirt_rough_1k.jpg",
+        "8b3b758be61169c2a38fdb7358791d8e9c24fcba41843dd02af33858dfdd3516"
+      ],
+      "Displacement": [
+        "park_dirt_disp_1k.jpg",
+        "e2f1cf4bdf09f1f37889def62f481be63d724be91dacc350bc04a377cb917c4e"
+      ]
+    }
+  },
+  "leafy_grass": {
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "leafy_grass_diff_1k.jpg",
+        "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a"
+      ],
+      "nor_gl": [
+        "leafy_grass_nor_gl_1k.jpg",
+        "832328216adc0a7e1f70a31d5ee48c9ab7f2152d83816122736cf42ac4b2ebd6"
+      ],
+      "Rough": [
+        "leafy_grass_rough_1k.jpg",
+        "0c2a1d91aacb8e54a496051b59854e51e456fe858abeade778e308359ef16463"
+      ],
+      "Displacement": [
+        "leafy_grass_disp_1k.jpg",
+        "3c78000885796046cc90cec2a61abea0f65cd8fb6585ac2a7b5987f73c5aa98e"
+      ]
+    }
+  },
+  "japanese_zelkova_bark": {
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width_mm": 1800,
+    "files": {
+      "Diffuse": [
+        "japanese_zelkova_bark_diff_1k.jpg",
+        "ffa12bbfffb23c64ac4cc2c1fce00de729116cbfeea154ae35b134f928e74bce"
+      ],
+      "nor_gl": [
+        "japanese_zelkova_bark_nor_gl_1k.jpg",
+        "c6167275cb7da6a3e5a4cb773783d138c8edaee3ab1ec1b5583f7dbbe4eab116"
+      ],
+      "Rough": [
+        "japanese_zelkova_bark_rough_1k.jpg",
+        "5175dfb2174849a77a36b12f57f69b2e7163ee42721a1913e07708c0064964c3"
+      ],
+      "Displacement": [
+        "japanese_zelkova_bark_disp_1k.jpg",
+        "2cd9ea38711ba0eb480ea8f1cb53e32badf689dabf76f18f4c27e9b44fb507c5"
+      ]
+    }
+  },
+  "square_concrete_pavers": {
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width_mm": 1800,
+    "files": {
+      "Diffuse": [
+        "square_concrete_pavers_diff_1k.jpg",
+        "3b28251fd35ede8efccb13f16aa797b1a3e399f7ad9448444b1f02370af1a3f0"
+      ],
+      "nor_gl": [
+        "square_concrete_pavers_nor_gl_1k.jpg",
+        "b1dc1be9f2b16074c1b63f0c54dafd31237ddbc5a79e0d7654636db75b2973ec"
+      ],
+      "Rough": [
+        "square_concrete_pavers_rough_1k.jpg",
+        "a993c1db60d4f3a3d9343537d4aa614182bce4dd045c4798744509c7a6f105a5"
+      ],
+      "Displacement": [
+        "square_concrete_pavers_disp_1k.jpg",
+        "3d9a3e5cd729bb1f2f2ae4f09d02f5acf07e4f55056751ce2cb75b8a39daadd4"
+      ]
+    }
+  },
+  "rock_surface": {
+    "authors": [
+      "Amal Kumar"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "rock_surface_diff_1k.jpg",
+        "07edda2bbe4715b01aae2e4bac9f21f204cf4aae37b4733ef01de33281e5e60e"
+      ],
+      "nor_gl": [
+        "rock_surface_nor_gl_1k.jpg",
+        "c645af7f6a20bf77421765e6f998873834821e1950a3a0a21c5ee9ced32cecc1"
+      ],
+      "Rough": [
+        "rock_surface_rough_1k.jpg",
+        "ca710d895b01cf323bf00f53194c43504a39d2c964fbfc343c4f45c7d41b10dc"
+      ],
+      "Displacement": [
+        "rock_surface_disp_1k.jpg",
+        "6fc41a2761ef40d7cc4b8a919418a9a432fe61d62648d299f141fef5265cb476"
+      ]
+    }
+  },
+  "rough_concrete": {
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width_mm": 1230,
+    "files": {
+      "Diffuse": [
+        "rough_concrete_diff_1k.jpg",
+        "dd7fc03e152eb8c2fd511248aa2e9bf7428a645bd0e0b74ac1d887ad136cb0bc"
+      ],
+      "nor_gl": [
+        "rough_concrete_nor_gl_1k.jpg",
+        "54c85854ad5cafb16840df91a605c857bdf3d07fa79f11921c8327fccf6423ae"
+      ],
+      "Rough": [
+        "rough_concrete_rough_1k.jpg",
+        "2d392a3e0d44087ddecc0cd3fd27367a6cc0c16f94bbba2e8fbfbdf77eb105be"
+      ],
+      "Displacement": [
+        "rough_concrete_disp_1k.jpg",
+        "2779ab9324d8f4dda1aa383e83fcb469bd50773b9b69d79612332b34288b3fe3"
+      ]
+    }
+  },
+  "mossy_rock": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 3000,
+    "files": {
+      "Diffuse": [
+        "mossy_rock_diff_1k.jpg",
+        "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540"
+      ],
+      "nor_gl": [
+        "mossy_rock_nor_gl_1k.jpg",
+        "232cdd6a9fdfd01bb8bb1f8f604c53dbca79fa0d3d7995edf85c9945757aa8df"
+      ],
+      "Rough": [
+        "mossy_rock_rough_1k.jpg",
+        "0a18bdeb08444b730170b0477f13940ce6cd4d82d06137df661f96d1e2a6a66e"
+      ],
+      "Displacement": [
+        "mossy_rock_disp_1k.jpg",
+        "593ed7b5d842d1306e8d6094ac9f509af7616bed69af5ad26a5d46c651230149"
+      ]
+    }
+  },
+  "sand_01": {
+    "authors": [
+      "Rob Tuytel"
+    ],
+    "width_mm": 1500,
+    "files": {
+      "Diffuse": [
+        "sand_01_diff_1k.jpg",
+        "a73b90eaa6d675ef57e7d48a8cf23e1f412e353ab2e29cf73930b8ecd4e76875"
+      ],
+      "nor_gl": [
+        "sand_01_nor_gl_1k.jpg",
+        "73984aecdc35b1ffbc322d64b7f8d8165b06970d11f37dd47010609fcb532704"
+      ],
+      "Rough": [
+        "sand_01_rough_1k.jpg",
+        "ccb179b12c56a9032d60e4f4e2da690b3612a58e1784eb14576372690cdcd1cb"
+      ],
+      "Displacement": [
+        "sand_01_disp_1k.jpg",
+        "0829894a0e6c5b5c1208b1e50b1ad1d72ee5729412c1069c681b798ef80b2161"
+      ]
+    }
+  },
+  "sandy_gravel": {
+    "authors": [
+      "Charlotte Baglioni"
+    ],
+    "width_mm": 2100,
+    "files": {
+      "Diffuse": [
+        "sandy_gravel_diff_1k.jpg",
+        "38829e669dc246e86b7ce94c4141485709988450b13f82cfc4bc6067dd69ed48"
+      ],
+      "nor_gl": [
+        "sandy_gravel_nor_gl_1k.jpg",
+        "f2a4c48f31cd5ad5e2b0488e89c94d284c5a2acd4367bec49a5f48f832b7e3da"
+      ],
+      "Rough": [
+        "sandy_gravel_rough_1k.jpg",
+        "dce2344c2a2be905f88b18497911e3e324b741c0fced19623659b44fb76b3d22"
+      ],
+      "Displacement": [
+        "sandy_gravel_disp_1k.jpg",
+        "dff3335ebe448d3d154087d71699462ea70c694c5d8b0a328476532b429066db"
+      ]
+    }
+  },
+  "smooth_concrete_floor": {
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "smooth_concrete_floor_diff_1k.jpg",
+        "079587ae48fb3e2bfb0d0f9209eb75dc26ee30e213403d96377a30f6f6955092"
+      ],
+      "nor_gl": [
+        "smooth_concrete_floor_nor_gl_1k.jpg",
+        "588bdbcc16b8dfa2869a2c154c076a419abb8ed83284691c2dffdddfcf20cc0c"
+      ],
+      "Rough": [
+        "smooth_concrete_floor_rough_1k.jpg",
+        "89082ede1efd3a60fd600a49e381a5822c89ee3bf75456ad883b3057190042a5"
+      ],
+      "Displacement": [
+        "smooth_concrete_floor_disp_1k.jpg",
+        "fa294b4eef0756f7bdd73ac7103e20be75b00d900c88a7cb2f653bd78e79b71f"
+      ]
+    }
+  },
+  "stadium_limestone_gravel_floor": {
+    "authors": [
+      "Dimitrios Savva"
+    ],
+    "width_mm": 2000,
+    "files": {
+      "Diffuse": [
+        "stadium_limestone_gravel_floor_diff_1k.jpg",
+        "dfbedf3a7cfe6903a828b1ecf2ed2e1e894800fa2ee6ee50560cb6406516f545"
+      ],
+      "nor_gl": [
+        "stadium_limestone_gravel_floor_nor_gl_1k.jpg",
+        "c8e56ef8ba512fc3d722dcc9606d0de0f42701511dbd1f3812001ac4b7c77f24"
+      ],
+      "Rough": [
+        "stadium_limestone_gravel_floor_rough_1k.jpg",
+        "5e9f33d680a524b190708862dc2e46d0c9702f8d62649a72fc56b9ae9a5ea616"
+      ],
+      "Displacement": [
+        "stadium_limestone_gravel_floor_disp_1k.jpg",
+        "53ca766941b1738a6db630626558102cdaa4b076ea2377564780aa5f5634e517"
+      ]
+    }
+  }
+}

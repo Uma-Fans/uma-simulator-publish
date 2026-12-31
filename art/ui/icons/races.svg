@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gold"><stop stop-color="#ffac18"/><stop offset=".36" stop-color="#fff386"/><stop offset=".8" stop-color="#ffc62e"/><stop offset="1" stop-color="#f99619"/></linearGradient>
+  </defs>
+  <g stroke-linecap="round" stroke-linejoin="round" stroke="#a75820" stroke-width="2.8">
+    <path d="M18 12H5Q4 30 22 32M46 12H59Q60 30 42 32" stroke-width="6" fill="none"/>
+    <path d="M18 12H5Q4 30 22 32M46 12H59Q60 30 42 32" stroke="#ffce42" stroke-width="2.8" fill="none"/>
+    <path d="M15 9H49Q49 35 36 38V42Q36 46 43 47V52H21V47Q28 46 28 42V38Q15 35 15 9Z" fill="url(#gold)"/>
+    <rect x="13" y="6" width="38" height="6" rx="3" fill="url(#gold)"/>
+    <path d="M32 14L35 21L42 22L37 27L38 34L32 31L26 34L27 27L22 22L29 21Z" fill="#fffef8" stroke="#e98217" stroke-width="2"/>
+    <path d="M18 50H46L49 58H15Z" fill="#db596d" stroke="#773751"/>
+    <path d="M26 54H38" stroke="#ffe989" stroke-width="4"/>
+    <path d="M8 32L10 39L16 41L10 43L8 49L6 43L1 41L6 39Z" fill="#fff375" stroke="#f3a924" stroke-width="1.8"/>
+  </g>
+</svg>

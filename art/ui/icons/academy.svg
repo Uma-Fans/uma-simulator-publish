@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff47d"/><stop offset="1" stop-color="#ffac1e"/></linearGradient>
+    <linearGradient id="ribbon" x2="0" y2="1"><stop stop-color="#ff95ae"/><stop offset="1" stop-color="#fa4183"/></linearGradient>
+  </defs>
+  <g stroke-linejoin="round" stroke-linecap="round">
+    <path d="M21 25L2 18Q1 26 9 30L4 30Q6 36 13 38L9 39Q13 46 24 43L40 43Q51 46 55 39L51 38Q58 36 60 30H55Q63 26 62 18L43 25Z" fill="white" stroke="#60a8d9" stroke-width="2.4"/>
+    <path d="M9 30l9 4m-5 4 7 1m35-9-9 4m5 4-7 1" fill="none" stroke="#a2e4ff" stroke-width="2"/>
+    <path d="M18 13L28 18L24 25L22 23C11 48 53 48 42 23L40 25L36 18L46 13C70 59 -6 59 18 13Z" transform="translate(0 1) scale(1 1.1)" fill="url(#gold)" stroke="#cb7322" stroke-width="2.5"/>
+    <path d="M18 23Q11 47 32 47T46 23" fill="none" stroke="#fff69c" stroke-width="2"/>
+    <path d="M32 3L35 10L42 11L37 16L38 23L32 19L26 23L27 16L22 11L29 10Z" fill="url(#gold)" stroke="#d47b13" stroke-width="2"/>
+    <path d="M31 45Q24 39 16 41L17 53L13 59L28 55L32 50L37 55L51 59L47 53L48 41Q40 39 31 45Z" fill="url(#ribbon)" stroke="#bd3868" stroke-width="2.5"/>
+    <path d="M19 44L28 47M45 44L36 47" stroke="#ffcfda" stroke-width="2"/>
+    <circle cx="32" cy="48" r="5.5" fill="#fff6aa" stroke="#cf7125" stroke-width="2"/>
+    <circle cx="32" cy="48" r="2.5" fill="#ffae18"/>
+  </g>
+</svg>

@@ -1,1 +1,14 @@
-art/campus/campus.glb filter=lfs diff=lfs merge=lfs -text
+design/mechanism/gametora/*.json text eol=lf linguist-generated=true
+design/mechanism/roster/*.json text eol=lf linguist-generated=true
+*.gd text eol=lf
+*.tres text eol=lf
+game/main/animation/baked/*.tres linguist-generated=true
+game/main/apis/*/contracts.gd linguist-generated=true
+*.gdshader text eol=lf
+*.gdshaderinc text eol=lf
+*.tscn text eol=lf
+*.py text eol=lf
+*.sh text eol=lf
+*.uid text eol=lf
+*.md text eol=lf
+game/main/campus/doors/panel_index.json text eol=lf

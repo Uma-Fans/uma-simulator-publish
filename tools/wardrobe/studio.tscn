@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tools/wardrobe/studio.gd" id="1_stage"]
+[ext_resource type="Script" path="res://game/main/player/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://game/main/ui/hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://game/main/activities/practice.gd" id="6_practice"]
+[ext_resource type="Script" path="res://game/main/player/orbit_camera.gd" id="10_orbit"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.255
+height = 1.58
+
+[sub_resource type="SphereShape3D" id="Probe"]
+radius = 0.16
+
+[sub_resource type="BoxShape3D" id="Floor"]
+size = Vector3(1200, 0.2, 1200)
+
+[node name="FittingLane" type="Node3D"]
+script = ExtResource("1_stage")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-48, 25, 0)
+light_energy = 0.84
+shadow_enabled = true
+directional_shadow_max_distance = 22.0
+
+[node name="Campus" type="Node3D" parent="."]
+
+[node name="Lane" type="Node3D" parent="Campus"]
+
+[node name="Floor" type="StaticBody3D" parent="."]
+position = Vector3(0, -0.1, 0)
+
+[node name="Shape" type="CollisionShape3D" parent="Floor"]
+shape = SubResource("Floor")
+
+[node name="Doors" type="Node3D" parent="."]
+
+[node name="Practice" type="Node3D" parent="."]
+script = ExtResource("6_practice")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(0, 0.055, 0)
+collision_layer = 2
+floor_snap_length = 0.24
+floor_max_angle = 0.92
+script = ExtResource("2_player")
+
+[node name="Capsule" type="CollisionShape3D" parent="Player"]
+position = Vector3(0, 0.79, 0)
+shape = SubResource("Body")
+
+[node name="Facing" type="Node3D" parent="Player"]
+rotation_degrees = Vector3(0, 15, 0)
+
+[node name="Orbit" type="SpringArm3D" parent="Player"]
+position = Vector3(0, 1.05, 0)
+rotation_degrees = Vector3(-4.5, 0, 0)
+spring_length = 2.65
+shape = SubResource("Probe")
+margin = 0.04
+collision_mask = 1
+script = ExtResource("10_orbit")
+
+[node name="Camera" type="Camera3D" parent="Player/Orbit"]
+position = Vector3(0, 0, 2.65)
+near = 0.045
+far = 3500.0
+fov = 49.0
+current = true
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Guide" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_hud")
+
+[connection signal="character_changed" from="Player" to="HUD/Guide" method="show_character"]
+[connection signal="movement_changed" from="Player" to="HUD/Guide" method="show_movement"]

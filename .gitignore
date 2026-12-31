@@ -1,8 +1,12 @@
 # OS and editor state
 .DS_Store
 Thumbs.db
-/.idea/workspace.xml
+/.idea/
 /.codegraph/
+.env
+.env.*
+*.key
+*.p12
 
 # Godot cache and exports
 .godot/
@@ -14,46 +18,74 @@ Thumbs.db
 *.blend[0-9]*
 __pycache__/
 *.pyc
+.ruff_cache/
+.pytest_cache/
 
 # Local reference tools and media
+/guide/
 /UmaViewer/
-# Character models are fetched locally (see design/characters/README.md); only the
-# downloader, its credits and its notes belong in the repository.
-/design/characters/*
-!/design/characters/tools/
-!/design/characters/CREDITS.md
-!/design/characters/README.md
+/UmaViewer-*/
+/video/
+/student-*.json
+# Local character models and media
+/design/characters/
+/design/backgrounds/
+/design/character-description/
 /design/music/
 /design/umamu-motion-reference/
-/design/unimate/*
-!/design/unimate/locomotion/
-/design/unimate/locomotion/*
-!/design/unimate/locomotion/*.py
-!/design/unimate/locomotion/prompts.json
-!/design/unimate/locomotion/review-prompts.json
-!/design/unimate/locomotion/picks.json
-/art/special-week/special-week.glb
-/art/special-week/special-week.glb.import
-/art/special-week/special-week-trial.glb
-/art/special-week/special-week-trial.glb.import
-/art/special-week/special-week-trial_tex_*
-# Rig animations built from the local UniMate clips (see design/unimate)
-/art/special-week/motions.tres
-/art/special-week/motions.json
+/design/unimate/
 /art/characters/
-/art/special-week/special-week-detail.glb
-/art/special-week/special-week-detail.glb.import
-/art/special-week/special-week-detail_tex_*
-/art/special-week/skirt-cycles.json
 
-# Scala account service build and local database
+# Local model sources and reference gallery
+*.blend
+/design/tracen-academy/reference-images/**/*.png
+/design/tracen-academy/reference-images/**/*.jpg
+/design/tracen-academy/reference-images/**/*.webp
+/design/tracen-academy/**/*.mp4
+
+# Keep data and build output from older account-service checkouts private
 /target/
 /project/target/
 /project/project/
 /data/
 
-# Optional artwork for the local Academy sign
+# Scala service build products and local runtime
+/backend/target/
+/backend/project/target/
+/backend/project/project/
+/backend/.bsp/
+/backend/.metals/
+/backend/.bloop/
+/backend/.idea/
+/backend/*.db*
+
+# Local assets from earlier campus and race builds
 /art/race/hishi-amazon-anime.png
 /art/race/hishi-amazon-anime.png.import
-/art/race/finish-amazon.png
-/art/race/finish-amazon.png.import
+/art/campus/sections/
+/design/room-model/
+/art/campus/local-rooms/
+
+# Generated runtime copy of the Blender campus
+/art/academy.scn
+/art/academy-sky.exr
+/art/academy-sky.exr.import
+
+# Generated sky and texture arrays
+/art/academy-summer/*
+!/art/academy-summer/daylight.hdr.import
+
+# Generated regional campus and bake staging (installed separately)
+/art/academy-regions.pck
+/art/academy-regions.pck.tmp
+/art/regions/
+
+# Keep internal guides, review material and asset distribution files out of this repository.
+/docs/
+/.githooks/
+/tools/team/
+/art/tracen-academy/assets.lock.json
+*.md
+!/README.md
+/design/tracen-academy/*
+!/design/tracen-academy/previews/

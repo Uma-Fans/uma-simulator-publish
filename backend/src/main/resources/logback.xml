@@ -1,0 +1,9 @@
+<configuration>
+  <appender name="STDERR" class="ch.qos.logback.core.ConsoleAppender">
+    <target>System.err</target>
+    <encoder><pattern>%level %logger{24} %message%n%nopex</pattern></encoder>
+  </appender>
+  <logger name="services.system.Server" level="INFO" />
+  <logger name="services.system.routes.GameHttp" level="${TRACEN_LOG_LEVEL:-WARN}" />
+  <root level="WARN"><appender-ref ref="STDERR" /></root>
+</configuration>

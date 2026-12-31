@@ -1,0 +1,116 @@
+{
+  "fetched_at_utc": "2026-12-14T09:20:07.174074+00:00",
+  "sources": {
+    "gametora_manifest": {
+      "url": "https://gametora.com/data/manifests/umamusume.json"
+    },
+    "gametora_datasets": {
+      "characters": {
+        "manifest_key": "characters",
+        "hash": "66935c79",
+        "url": "https://gametora.com/data/umamusume/characters.66935c79.json",
+        "output_file": "gametora/characters.json"
+      },
+      "character-cards": {
+        "manifest_key": "character-cards",
+        "hash": "5ca8da46",
+        "url": "https://gametora.com/data/umamusume/character-cards.5ca8da46.json",
+        "output_file": "gametora/character_cards.json"
+      },
+      "skills": {
+        "manifest_key": "skills",
+        "hash": "1df2db14",
+        "url": "https://gametora.com/data/umamusume/skills.1df2db14.json",
+        "output_file": "gametora/skills.json"
+      },
+      "evolutions": {
+        "manifest_key": "evolutions",
+        "hash": "f1a31c56",
+        "url": "https://gametora.com/data/umamusume/evolutions.f1a31c56.json",
+        "output_file": "gametora/evolutions.json"
+      },
+      "racetracks": {
+        "manifest_key": "racetracks",
+        "hash": "c056cc80",
+        "url": "https://gametora.com/data/umamusume/racetracks.c056cc80.json",
+        "output_file": "gametora/racetracks.json"
+      },
+      "racetracks_extended": {
+        "manifest_key": "racetracks_extended",
+        "hash": "bc3aee12",
+        "url": "https://gametora.com/data/umamusume/racetracks_extended.bc3aee12.json",
+        "output_file": "gametora/racetracks_extended.json"
+      },
+      "static/skill_conditions": {
+        "manifest_key": "static/skill_conditions",
+        "hash": "d4a9b126",
+        "url": "https://gametora.com/data/umamusume/static/skill_conditions.d4a9b126.json",
+        "output_file": "gametora/skill_conditions.json"
+      },
+      "static/skill_condition_values": {
+        "manifest_key": "static/skill_condition_values",
+        "hash": "555a6ea0",
+        "url": "https://gametora.com/data/umamusume/static/skill_condition_values.555a6ea0.json",
+        "output_file": "gametora/skill_condition_values.json"
+      },
+      "static/skill_effect_values": {
+        "manifest_key": "static/skill_effect_values",
+        "hash": "57b039fb",
+        "url": "https://gametora.com/data/umamusume/static/skill_effect_values.57b039fb.json",
+        "output_file": "gametora/skill_effect_values.json"
+      }
+    }
+  },
+  "files": {
+    "gametora/characters.json": {
+      "bytes": 172901,
+      "sha256": "0457196aa2f5b8695c74b855ab568b7d79ac77519c6fed7733cc6b5e8de8a10c",
+      "records": 175
+    },
+    "gametora/character_cards.json": {
+      "bytes": 406895,
+      "sha256": "1b285dd5ddc03afd586309e3d5d626278fbb9cda097a21d1c1f041b323bafb13",
+      "records": 276
+    },
+    "gametora/skills.json": {
+      "bytes": 3976265,
+      "sha256": "5f7255d8d1a11fbb68290d2985a027b39ff87f687cd05bb931537be2fe234aaa",
+      "records": 1976
+    },
+    "gametora/evolutions.json": {
+      "bytes": 375301,
+      "sha256": "18735ea11e1f63744542021f64a0355069932736489763d944de2cb29868c2d9",
+      "records": 285
+    },
+    "gametora/racetracks.json": {
+      "bytes": 279389,
+      "sha256": "15002108e528aa5caf6e846bb3bd0e22ca1b5e78e37ac08218fa071fe4e2037e",
+      "records": 17
+    },
+    "gametora/racetracks_extended.json": {
+      "bytes": 7951,
+      "sha256": "b46aac45278353c33af67768cf3f300be762fd6f0299ae4f271703f351f7d207",
+      "records": 48
+    },
+    "gametora/skill_conditions.json": {
+      "bytes": 50421,
+      "sha256": "c4bec3f7b4d89e02f40efbd7d4f71c346991eb5177517163f415c6989057f1dd",
+      "records": 146
+    },
+    "gametora/skill_condition_values.json": {
+      "bytes": 14804,
+      "sha256": "1b6bb050f6b14761b29b7727405f606cc96cbe893dd60a4179649c3aba16ba0c",
+      "records": 138
+    },
+    "gametora/skill_effect_values.json": {
+      "bytes": 1848,
+      "sha256": "722786be34c275b13bf04a15e5677eea7f80e6a52546cc0f13a4c228ca96172e",
+      "records": 29
+    },
+    "roster/roster_characters.json": {
+      "bytes": 3042302,
+      "sha256": "c5ce7643634f7ab5f070e4a09625e864cc4c3fee720025226b6e579754a6393b",
+      "records": 39
+    }
+  }
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bulb" x2="0" y2="1"><stop stop-color="#fff2a4"/><stop offset=".56" stop-color="#ffdc21"/><stop offset="1" stop-color="#ff9824"/></linearGradient>
+  </defs>
+  <g stroke-width="3" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M32 3V7M11 11L14 15M53 11L50 15M3 31H8M56 31H61M8 49L13 45M56 49L51 45" stroke="#fa881a" stroke-width="4"/>
+    <path d="M24 48C24 41 14 40 14 28A18 18 0 0 1 50 28C50 40 40 41 40 48Z" fill="url(#bulb)" stroke="#b86726"/>
+    <path d="M20 26Q21 18 30 16" stroke="#fff" stroke-width="4" fill="none"/>
+    <path d="M32 19L35 25L42 26L37 31L38 38L32 35L26 38L27 31L22 26L29 25Z" fill="#fffef5" stroke="#ffa51a" stroke-width="2"/>
+    <circle cx="32" cy="55" r="6" fill="#5d98d4" stroke="#424b8e"/>
+    <path d="M24 46H40V55H24Z" fill="#b9f0ff" stroke="#43528a"/>
+    <path d="M24 51L40 49" stroke="#5a91c9" stroke-width="2"/>
+    <path d="M52 35L55 41L61 44L55 46L52 53L49 46L43 44L49 41Z" fill="#fff04a" stroke="#f39019" stroke-width="1.8"/>
+  </g>
+</svg>

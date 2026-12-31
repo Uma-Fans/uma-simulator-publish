@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#a6f9ff"/><stop offset="1" stop-color="#52b7f6"/></linearGradient>
+    <linearGradient id="roof" x2="0" y2="1"><stop stop-color="#ff928d"/><stop offset="1" stop-color="#ff4c69"/></linearGradient>
+  </defs>
+  <g stroke="#854534" stroke-width="2.7" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M10 28H54V53Q54 57 50 57H14Q10 57 10 53Z" fill="#ffe2a0"/>
+    <path d="M4 32L10 19H54L60 32Z" fill="url(#roof)"/>
+    <path d="M20 20H44V57H20Z" fill="#fff7dc"/>
+    <path d="M16 23L32 6L48 23Z" fill="url(#roof)"/>
+    <path d="M32 6V2H44L40 6L44 10H36" fill="#ffdb4d" stroke-width="2"/>
+    <circle cx="32" cy="30" r="7.5" fill="white" stroke="#eb9534"/>
+    <path d="M32 26V30L35 32" fill="none" stroke-width="2"/>
+    <path d="M26 57V47C26 39 38 39 38 47V57Z" fill="url(#sky)"/>
+    <path d="M14 37V43M50 37V43" stroke="#4799db" stroke-width="4"/>
+    <path d="M4 56Q0 48 7 47Q11 41 16 47Q21 48 20 56ZM60 56Q64 48 57 47Q53 41 48 47Q43 48 44 56Z" fill="#a3e442" stroke="#549634" stroke-width="2"/>
+    <path d="M4 57H60" fill="none"/>
+  </g>
+</svg>

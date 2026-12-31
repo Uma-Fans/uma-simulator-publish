@@ -1,0 +1,106 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/main/campus/campus.gd" id="1_map"]
+[ext_resource type="Script" path="res://game/main/player/player.gd" id="2_player"]
+[ext_resource type="Script" path="res://game/main/campus/campus_environment.gd" id="3_summer"]
+[ext_resource type="Script" path="res://game/main/ui/hud.gd" id="4_hud"]
+[ext_resource type="Script" path="res://game/main/activities/practice.gd" id="6_practice"]
+[ext_resource type="Script" path="res://game/main/rendering/mirrors.gd" id="7_mirrors"]
+[ext_resource type="Script" path="res://game/main/campus/doors/doors.gd" id="8_doors"]
+[ext_resource type="Script" path="res://game/main/rendering/daylight.gd" id="9_probes"]
+[ext_resource type="Script" path="res://game/main/player/orbit_camera.gd" id="10_orbit"]
+
+[ext_resource type="Script" path="res://game/main/career/book.gd" id="11_career"]
+
+[ext_resource type="Script" path="res://game/main/npc/campus_life.gd" id="12_life"]
+[ext_resource type="Script" path="res://game/main/campus/academy_clock.gd" id="13_time"]
+[ext_resource type="Script" path="res://game/main/audio/music_director.gd" id="14_music"]
+
+[ext_resource type="Script" path="res://game/main/campus/weather.gd" id="15_weather"]
+
+[sub_resource type="CapsuleShape3D" id="Body"]
+radius = 0.255
+height = 1.58
+
+[sub_resource type="SphereShape3D" id="Probe"]
+radius = 0.16
+
+[node name="Academy" type="Node3D"]
+
+[node name="Daylight" type="WorldEnvironment" parent="."]
+script = ExtResource("3_summer")
+
+[node name="Campus" type="Node3D" parent="."]
+script = ExtResource("1_map")
+
+[node name="Doors" type="Node3D" parent="."]
+script = ExtResource("8_doors")
+
+[node name="Mirrors" type="Node3D" parent="."]
+script = ExtResource("7_mirrors")
+
+[node name="Practice" type="Node3D" parent="."]
+script = ExtResource("6_practice")
+
+[node name="Player" type="CharacterBody3D" parent="."]
+position = Vector3(-2.1, 0.055, -68.5)
+collision_layer = 2
+floor_snap_length = 0.24
+floor_max_angle = 0.92
+script = ExtResource("2_player")
+
+[node name="Capsule" type="CollisionShape3D" parent="Player"]
+position = Vector3(0, 0.79, 0)
+shape = SubResource("Body")
+
+[node name="Facing" type="Node3D" parent="Player"]
+rotation_degrees = Vector3(0, 15, 0)
+
+[node name="Orbit" type="SpringArm3D" parent="Player"]
+position = Vector3(0, 1.20, 0)
+rotation_degrees = Vector3(-4.5, 0, 0)
+spring_length = 3.65
+shape = SubResource("Probe")
+margin = 0.04
+collision_mask = 1
+script = ExtResource("10_orbit")
+
+[node name="Camera" type="Camera3D" parent="Player/Orbit"]
+position = Vector3(0, 0, 3.65)
+near = 0.045
+far = 3500.0
+fov = 58.0
+current = true
+
+[node name="Bounce" type="Node3D" parent="."]
+script = ExtResource("9_probes")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Guide" type="Control" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("4_hud")
+
+[node name="Career" type="CanvasLayer" parent="."]
+script = ExtResource("11_career")
+
+[node name="Clock" type="Node" parent="."]
+script = ExtResource("13_time")
+
+[node name="CampusLife" type="Node3D" parent="."]
+script = ExtResource("12_life")
+
+[node name="Music" type="Node" parent="."]
+script = ExtResource("14_music")
+
+[node name="Weather" type="Node3D" parent="."]
+script = ExtResource("15_weather")
+
+[connection signal="time_changed" from="Clock" to="HUD/Guide" method="show_time"]
+[connection signal="character_changed" from="Player" to="HUD/Guide" method="show_character"]
+[connection signal="movement_changed" from="Player" to="HUD/Guide" method="show_movement"]
