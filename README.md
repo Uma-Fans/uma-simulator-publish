@@ -1,53 +1,46 @@
 # Tracen Academy · 特雷森模拟器
 
-Tracen Academy is a fan-made, single-player 3D game inspired by *Umamusume*. Walk through the courtyard, follow the signs to the training oval and race eight rivals over two laps. Take the lead at the first bend or save your sprint for the home straight.
+[**Download v2.0.0 · 下载游戏**](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v2.0.0)　[Release history · 历史版本](https://github.com/Uma-Fans/uma-simulator-publish/releases)
 
-《特雷森模拟器》是一款以《赛马娘》为灵感的同人单机游戏。你可以在校园里自由漫步，去训练场单人计时，也可以在草地或泥地上与八名对手跑两圈，试试领跑和后追哪种跑法更适合你。
+Tracen Academy is a fan-made, single-player 3D game inspired by *Umamusume*. Explore the campus at your own pace or guide a trainee through a racing season. Sprint over hurdles, swim laps, cycle around the grounds, practise football or study in the library. On race day, steer through the field and decide when to make your move.
+
+《特雷森模拟器》是一款以《赛马娘》为灵感的同人单机游戏。你可以在校园里自由漫步，也可以陪一名学员度过整个赛季。在跑道上跨栏冲刺，去游泳馆练习折返，骑车绕行校园，到球场练习射门，或在图书馆找书学习。到了比赛日，亲自控制方向和配速，把握超越对手的时机。
 
 <p align="center">
-  <img src="design/tracen-academy/previews/v2-avenue.png" width="49%" alt="The main avenue leading to the academy tower in v2.0.0">
-  <img src="design/tracen-academy/previews/v2-pool.png" width="49%" alt="The indoor pool and diving platforms in v2.0.0">
-  <br>
-  <em>v2.0.0 campus preview · 校园预览</em>
+  <img src="design/tracen-academy/previews/v2-avenue.png" width="49%" alt="Sunlight on the road to the academy tower">
+  <img src="design/tracen-academy/previews/v2-pool.png" width="49%" alt="Swimming lanes and diving platforms at the academy">
 </p>
 
-## Download v1.0.0 · 下载游戏
+## Download and play · 下载与安装
 
-The [latest public release](https://github.com/Uma-Fans/uma-simulator-publish/releases/latest) includes campus exploration, solo time trials and nine-runner races. All runners use training dummies. Character models and music are excluded.
+Choose **one** ZIP below or under **Assets** on the release page. Skip the **Source code** archives. Extract the entire ZIP before launching. Each package includes the campus, 138 courses and everything needed for offline careers. No account or separate Java installation is required.
 
-[当前公开版](https://github.com/Uma-Fans/uma-simulator-publish/releases/latest)包含校园漫步、单人计时和九人赛。所有选手均使用练习人偶，不含角色模型和音乐。
+在下表或发布页的 **Assets** 中选择对应系统的压缩包，完整解压后运行。**Source code** 是源码，无法直接游玩。每个版本都包含校园、138 条赛道和本机生涯所需的运行环境，无需注册账号或另装 Java。
 
-| System · 系统 | Download · 下载 | Open · 运行 |
+| System · 系统 | Download · 下载 | Launch · 启动 |
 | --- | --- | --- |
-| Windows x86-64 | [Windows ZIP](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v1.0.0/Windows.x86-64.zip) | `Tracen-Academy.exe` |
-| macOS · Apple Silicon & Intel | [macOS ZIP](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v1.0.0/macOS.Apple.Silicon.and.Intel.zip) | `Tracen Academy.app` |
+| Windows x86-64 | [Windows ZIP · 893 MiB](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-Windows-x86_64.zip) | `Tracen.exe` |
+| macOS · Apple Silicon（苹果芯片） | [Apple Silicon ZIP · 915 MiB](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS-Apple-Silicon.zip) | `Tracen.app` |
+| macOS · Intel（英特尔芯片） | [Intel ZIP · 909 MiB](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS-Intel.zip) | `Tracen.app` |
 
-[Release notes · 更新说明](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v1.0.0) · [SHA-256](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v1.0.0/SHA256SUMS.txt)
+- **Windows** — Keep the entire `tracen` folder beside `Tracen.exe`. The executable is unsigned. 请将完整的 `tracen` 文件夹与 `Tracen.exe` 放在同一目录。程序未签名。
+- **Mac** — Check **Apple menu → About This Mac** for your chip. The apps are ad hoc signed and have not been notarized by Apple. 在苹果菜单的「关于本机」查看芯片类型。两个版本均使用临时签名，未经 Apple 公证。
 
-Download the ZIP for your system (about 1 GB) and extract it before opening the game. On the release page, choose the Windows or macOS ZIP under **Assets**. Skip the **Source code** archives. The macOS app uses an ad hoc signature and hasn’t been notarized by Apple.
+The **public edition** uses training dummies for all 39 starting profiles. It does not include character models, outfits or music.
 
-点击上表中的链接，或在发布页的 **Assets** 下选择 Windows 或 macOS 压缩包（约 1 GB）。完整解压后打开对应程序。**Source code** 是源码，无法直接运行。macOS 版使用临时签名，未经 Apple 公证。
+**公开版**可选 39 个初始档案，角色均以训练人偶显示，不含角色模型、服装和音乐。
 
-<details>
-<summary>See the v1.0.0 campus · 查看 v1.0.0 校园画面</summary>
+[Release notes and files · 版本说明与下载](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v2.0.0) · [SHA-256 checksums · 文件校验](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/SHA256SUMS.txt)
 
-<p align="center">
-  <img src="design/tracen-academy/previews/courtyard-godot.jpg" width="49%" alt="The fountain outside the main school building">
-  <img src="design/tracen-academy/previews/planting-detail.jpg" width="49%" alt="A tree-lined path beside the sports hall">
-</p>
+## First day on campus · 初次入校
 
-</details>
+Choose **简体中文**, **English** or **日本語** at the top right of the title screen. Press **O** for settings. If you have limited graphics memory, try the **2 GB** preset before entering campus.
 
-## Your first race · 第一次比赛
+标题页右上角可以切换简体中文、英语和日语。按 **O** 打开设置。显存较少时，可以在入校前先试用 **2 GB** 档。
 
-1. Select **中文 / EN** to switch the menu from Simplified Chinese to English. Click **Enter Academy** to play as a guest without signing in.
-2. Move with **WASD** and look around with the **mouse**. Follow the signs to the training oval and press **G** at the starting line.
-3. Choose **Solo practice** for a timed lap, or pick a surface and running style, then select **Start race**. Hold the **right mouse button** to accelerate. Save some energy for the second lap.
-
-无需注册，直接点击 **进入学园**。用 **WASD** 移动，鼠标转动视角。沿路标到训练跑道，在起跑线按 **G**。选择 **单人练习** 计时一圈，或选好场地和跑法后点击 **开始比赛**。按住鼠标右键加速，记得为第二圈留些体力。
-
-## Inside v2.0.0 · 新版预览
-
-In career mode, guide one runner through a season. Plan training days, take a break to recover or line up for the next race as the weather changes. The screenshots above the download section show this version. **v2.0.0** is currently available here as source only and needs separate campus assets.
-
-在生涯模式中，陪一名学员度过整个赛季。你可以安排校园训练、休息恢复体力，或在不同的天气下参加比赛。页首截图来自 **v2.0.0**。目前这里只提供该版本的源码，运行还需要单独的校园资源。
+| Activity · 玩法 | English | 简体中文 |
+| --- | --- | --- |
+| Explore · 漫步 | Press **Enter** to enter campus. Move with **WASD**, look around with the mouse and press **F1** for controls. | 按 **回车** 入校，用 **WASD** 移动，鼠标转动视角，按 **F1** 查看操作说明。 |
+| Find your way · 导航 | Press **G** to cycle destinations. Follow the glowing path and press **E** to interact. | 按 **G** 切换目的地，沿引导光带前进，按 **E** 使用物件。 |
+| Career · 生涯 | Press **B** and choose **Open local careers → New career**. Pick a trainee, then select **Start career**. | 按 **B**，选择 **打开本机生涯 → 新建生涯**。选好学员后点击 **开始生涯**。 |
+| Race · 比赛 | Hold **W** during the countdown. Steer with the mouse and hold the **right mouse button** to accelerate. Press **Esc** to pause and save. | 倒计时期间按住 **W**，移动鼠标转向，按住**鼠标右键**加速。按 **Esc** 暂停并保存。 |
