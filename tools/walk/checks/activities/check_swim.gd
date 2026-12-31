@@ -5,6 +5,7 @@ const I18n := preload("res://game/main/i18n/i18n.gd")
 const Pool := preload("res://game/main/activities/swimming/pool.gd")
 const Swim := preload("res://game/main/activities/swimming/swim_pose.gd")
 const Gait := preload("res://game/main/animation/gait.gd")
+const Pose := preload("res://game/main/animation/pose.gd")
 const DT := 1.0 / 60
 const EAST := Vector3(151.92, 1.74, -49)
 const JOINTS := ["Hip", "Waist", "Spine", "Chest", "Head", "Neck", "Shoulder_L", "Shoulder_R",
@@ -239,9 +240,42 @@ func _surface(dive: bool) -> void:
 	_check(jump < .08 and pool.stage == Pool.Stage.CRAWL, slug + " smooth entry into crawl")
 
 
+# Use the applied skeleton. A smooth local rotation can still swing the
+# entire lock upright when combined with the trunk and the breathing turn.
+func _long_locks() -> Dictionary[StringName, StringName]:
+	var ends: Dictionary[StringName, StringName] = {}
+	var rest := gait.pose.rest
+	for bone in rest:
+		var name := String(bone)
+		if not name.ends_with("_00"):
+			continue
+		var rear := name.begins_with("Sp_He_Hair") and rest[bone].z < rest.Head.z
+		if not rear and not name.begins_with("Sp_He_Ribbon"):
+			continue
+		var tip := bone
+		for i in range(1, 16):
+			var next := StringName(name.trim_suffix("00") + "%02d" % i)
+			if not rest.has(next):
+				break
+			tip = next
+		if rest[tip].y < rest[bone].y and rest[bone].distance_to(rest[tip]) > .24 * gait.pose.size:
+			ends[bone] = tip
+	return ends
+
+
+func _sample_stroke(p: Pose, beat: float, t: float, speed: float) -> void:
+	Swim.stroke(p, beat, t, 1.0)
+	p.water_speed = speed
+
+
 func _stroke(fast: bool) -> void:
 	gait.reset()
 	var speed := 3.35 if fast else 2.1
+	var locks := _long_locks()
+	var last_lock: Dictionary[StringName, Vector3] = {}
+	var trail := INF
+	var rise := .0
+	var step := .0
 	player.position = pool.basin.to_global(Vector3(1.25, Pool.WATER - 1.23 * gait.pose.size, 0))
 	var air := 0
 	var windows := 0
@@ -256,8 +290,17 @@ func _stroke(fast: bool) -> void:
 	for i in 660:
 		var t := i * DT
 		var beat := Swim.phase_at(t, t * speed)
-		gait.update(DT, 0.0, Swim.stroke.bind(beat, t, 1.0), 1.0)
+		gait.update(DT, 0.0, _sample_stroke.bind(beat, t, speed), 1.0)
 		_measure("fast" if fast else "crawl", i)
+		for bone in locks:
+			var tip := locks[bone]
+			var strand := _marker(tip) - _marker(bone)
+			var length := gait.pose.rest[bone].distance_to(gait.pose.rest[tip])
+			trail = minf(trail, -strand.dot(forward) / length)
+			rise = maxf(rise, absf(strand.y) / length)
+			if i:
+				step = maxf(step, strand.distance_to(last_lock[bone]) / gait.pose.size)
+			last_lock[bone] = strand
 		var hip_y := _marker("Hip").y
 		if i:
 			hip_step = maxf(hip_step, absf(hip_y - last_y))
@@ -296,6 +339,9 @@ func _stroke(fast: bool) -> void:
 	breaths += windows
 	_check(windows >= (7 if fast else 5) and clearance >= .02, slug + " lips above water")
 	_check(lifted > 100 and high < .25 * lifted and twist < deg_to_rad(20), slug + " high elbow")
+	if not locks.is_empty():
+		_check(trail > .80 and rise < .35 and step < .04,
+				"%s %.2f m/s hair trail %.3f, rise %.3f, step %.3f" % [slug, speed, trail, rise, step])
 
 
 func _steer(fast: bool) -> void:

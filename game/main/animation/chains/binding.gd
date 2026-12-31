@@ -35,6 +35,7 @@ class Link:
 	var above: bool
 	var mane: bool
 	var edge: Vector3
+	var rest_direction := Vector3.ZERO  # Root to tip, including the authored curve.
 	var parent: StringName
 	var shoulder_room := Vector3.ZERO
 	# Constant per-link response terms. Airflow, turns and immersion
@@ -110,6 +111,8 @@ static func collect(p: Pose, slug: String) -> Array[Link]:
 					link.shoulder_room = Vector3(-.034, -.37 * s, .215 * s)
 			if i == 0:
 				link.swing_room = _swing_room(link, slug, name)
+				if link.head:
+					link.rest_direction = point.direction_to(end)
 			link.tension = 1.0 if i == 0 else .19
 			match kind:
 				Kind.BANG, Kind.LOCK:

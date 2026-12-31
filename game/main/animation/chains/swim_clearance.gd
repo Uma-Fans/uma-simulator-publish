@@ -17,7 +17,6 @@ const TRIM := {
 	"rigantona": {"Hair1": Vector3(0, 0, -.24), "Hair3": Vector3(0, 0, -.22)},
 	"silence-suzuka": {"Hair2": Vector3(.28, 0, 0)},
 	"speed-symboli": {"Hair0": Vector3(0, 0, -.26)},
-	"tamamo-cross": {"Ribbon0": Vector3(0, .56, 0)},
 	"twin-turbo": {"Hair2": Vector3(.32, 0, 0)},
 }
 # Shoulder and chest ribbons need room around the elbow as the arms
@@ -51,12 +50,13 @@ var wet := false
 var _elapsed := 0.0
 var _release: Dictionary[StringName, Vector3] = {}
 var _ribbon_lag := 0.0
+var _hem_room := 0.0
 var _fringe: Dictionary[StringName, float] = {}
 var _drape: Dictionary[StringName, Vector3] = {}
 var _roots: Dictionary[StringName, Vector3] = {}
 
 
-func bind(links: Array[Binding.Link], slug: String) -> void:
+func bind(p: Pose, links: Array[Binding.Link], slug: String) -> void:
 	_roots.clear()
 	_release.clear()
 	_fringe.clear()
@@ -65,6 +65,15 @@ func bind(links: Array[Binding.Link], slug: String) -> void:
 	var drape: Dictionary = DRAPE.get(slug, {})
 	var release: Dictionary = RELEASE.get(slug, {})
 	_ribbon_lag = .78 if slug == "grass-wonder" else 0.0
+	# Only long hair can reach a flared rear skirt. Measure the current
+	# outfit on rebind so a swimsuit never inherits that extra clearance.
+	_hem_room = 0.0
+	for i in 9:
+		var panel := StringName("Sp_Hi_MSkirt0_B_%02d" % i)
+		if not p.rest.has(panel):
+			break
+		var depth := (p.rest.Hip.z - p.rest[panel].z) / p.size
+		_hem_room = maxf(_hem_room, .215 * smoothstep(.17, .295, depth))
 	var heavy := slug in ["calstone-light-o", "hishi-amazon", "maruzensky", "twin-turbo"]
 	for link in links:
 		if release.has(link.bone):
@@ -87,13 +96,13 @@ func bind(links: Array[Binding.Link], slug: String) -> void:
 				_roots[link.bone] = trim
 
 
-func apply(p: Pose, links: Array[Binding.Link]) -> void:
+func apply(p: Pose, links: Array[Binding.Link], head: Basis) -> void:
 	_elapsed = 0.0
 	wet = not _release.is_empty() and (wet or p.mix > .92)
 	var reach := smoothstep(.0, .76, p.effort)
 	var spread := smoothstep(.0, .62, p.mix)
 	if reach > 0.0:
-		_stream(p, links, p.mix * reach)
+		_stream(p, links, p.mix * reach, head.transposed())
 	for bone in _roots:
 		var trim := _roots[bone]
 		var axis := Vector3(lerpf(trim.x, trim.y, reach), 0, trim.z * reach)
@@ -118,23 +127,45 @@ func settle(p: Pose, delta: float, placed: bool) -> void:
 		p.turns[bone] = Quaternion.from_euler(_release[bone] * amount) * p.turns[bone]
 
 
-static func _stream(p: Pose, links: Array[Binding.Link], pressure: float) -> void:
-	var counter := Quaternion.IDENTITY.slerp((p.turns.Neck * p.turns.Head).inverse(), .79 * pressure)
+func _stream(p: Pose, links: Array[Binding.Link], pressure: float, to_head: Basis) -> void:
+	var sway := .052 * sin(TAU * p.progress - 1.0)
 	for link in links:
-		if link.index != 0 or not link.head or link.above:
+		if not link.head or link.above:
 			continue
-		if link.kind == Binding.Kind.LOCK or link.kind == Binding.Kind.BACK or link.kind == Binding.Kind.BOW:
+		if link.kind == Binding.Kind.BACK or (link.kind == Binding.Kind.BOW and link.length > .24):
+			_trail(p, link, pressure, to_head, sway)
+			continue
+		if link.index != 0:
+			continue
+		if link.kind == Binding.Kind.LOCK or link.kind == Binding.Kind.BOW:
 			var gather := pressure * p.size
 			p.offsets[link.bone] = Vector3(-link.side * .014, .009, -.008) * gather
 		if link.kind == Binding.Kind.BANG:
 			p.gathers[link.bone] = 1.0 - .12 * pressure
-		elif link.kind == Binding.Kind.BACK:
-			var rate := smoothstep(.075, .29, link.length)
-			var side := link.side
-			var tilt := Vector3(.63 + .22 * rate, side * .22, -.24 * side)
-			p.turns[link.bone] = counter * Quaternion.from_euler(tilt * pressure) * p.turns[link.bone]
 		elif link.kind == Binding.Kind.LOCK:
 			var flow := smoothstep(-.09, .03, link.edge.z)
 			var tilt := Vector3(.51 - .12 * flow, .209 * link.side, -.39 * link.side)
 			p.gathers[link.bone] = 1.0 - .155 * pressure
 			p.turns[link.bone] = Quaternion.from_euler(tilt * pressure) * p.turns[link.bone]
+
+
+# The body is already prone. Aim each lock along the lane in facing space,
+# so rolling the head to breathe doesn't swing the whole length out of the water.
+func _trail(p: Pose, link: Binding.Link, pressure: float, to_head: Basis, sway: float) -> void:
+	var bone := link.bone
+	var target := Quaternion.IDENTITY
+	if link.index == 0:
+		var rest := link.rest_direction
+		if rest.is_zero_approx():
+			return
+		# Short locks clear the neck. Longer ends flatten out beyond the shoulders.
+		var rise := .19 - .22 * smoothstep(.18, .86, link.length)
+		rise += _hem_room * smoothstep(.36, .58, link.length)
+		var trail := Vector3(.32 * rest.x + .04 * link.side + sway * link.span, rise, -1.0)
+		target = Quaternion(rest, to_head * trail.normalized())
+	else:
+		# Let the tips settle towards the surface. Retain a little of the
+		# damped travelling wave without accumulating the dry lift at every joint.
+		target = Quaternion(Vector3.RIGHT, -.049 * link.span)
+		pressure *= .80
+	p.turns[bone] = p.turns[bone].slerp(target, pressure)

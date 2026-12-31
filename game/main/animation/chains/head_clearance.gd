@@ -95,10 +95,12 @@ func apply(p: Pose, delta: float) -> void:
 		_:
 			gain -= p.mix
 	# A jump can hand off to water with a brand-new mix ramp.
-	# Keep the bow released across that handoff, then ease it back.
+	# Follow that ramp down, never up. A rebind during a full stroke
+	# must release the dry bow lift immediately, even on the first frame.
 	if p.motion == Pose.Motion.SWIM and not p.resume_stride:
-		gain = minf(gain, _gain)
-	_gain = move_toward(_gain, gain, 5.5 * delta) if delta > 0 else gain
+		_gain = minf(gain, _gain)
+	else:
+		_gain = move_toward(_gain, gain, 5.5 * delta) if delta > 0 else gain
 	gain = _gain
 	if gain <= 0.0:
 		return

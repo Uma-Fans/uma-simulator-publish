@@ -42,7 +42,7 @@ func bind(p: Pose, slug: String) -> void:
 	_flutter.resize(_lags.size())
 	_ripple.resize(_lags.size())
 	_clearance.bind(slug)
-	_swim.bind(links, slug)
+	_swim.bind(p, links, slug)
 	_support.bind(p, slug, _clearance.short_jacket)
 	_torso.bind(p, slug)
 	_head.bind(p, slug)
@@ -222,7 +222,7 @@ func sample(p: Pose, delta: float, acceleration: float, yaw_rate: float,
 	_clearance.apply(p, delta, gust, ground.y, recovery, _first)
 	_torso.apply(p, flow, delta, _first)
 	if p.motion == Pose.Motion.SWIM:
-		_swim.apply(p, links)
+		_swim.apply(p, links, frame.basis)
 	elif _swim.wet:
 		_swim.settle(p, delta, placed)
 	_first = false
