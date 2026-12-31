@@ -26,10 +26,6 @@ Choose **one** ZIP below or under **Assets** on the release page. Skip the **Sou
 - **Windows** — Keep the entire `tracen` folder beside `Tracen.exe`. The executable is unsigned. 请将完整的 `tracen` 文件夹与 `Tracen.exe` 放在同一目录。程序未签名。
 - **Mac** — Check **Apple menu → About This Mac** for your chip. The apps are ad hoc signed and have not been notarized by Apple. 在苹果菜单的「关于本机」查看芯片类型。两个版本均使用临时签名，未经 Apple 公证。
 
-The **public edition** uses training dummies for all 39 starting profiles. It does not include character models, outfits or music.
-
-**公开版**可选 39 个初始档案，角色均以训练人偶显示，不含角色模型、服装和音乐。
-
 [Release notes and files · 版本说明与下载](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v2.0.0) · [SHA-256 checksums · 文件校验](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/SHA256SUMS.txt)
 
 ## First day on campus · 初次入校
