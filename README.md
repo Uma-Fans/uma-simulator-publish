@@ -2,7 +2,7 @@
 
 A single-player 3D racing and campus exploration game built in Godot and Blender. Enter the Academy and walk to its training oval. Choose eight rivals and run two laps on Grassland or Mudland.
 
-Download the public macOS or Windows build from [Tracen Academy v1.0.0](https://github.com/12chasse-neige/umamu-simulator/releases/tag/v1.0.0).
+Download the public macOS or Windows build from [Tracen Academy v1.0.0](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v1.0.0).
 
 ![The academy courtyard and fountain rendered in Godot](design/tracen-academy/previews/courtyard-godot.jpg)
 
@@ -12,8 +12,8 @@ Use **Godot 4.7.2** with the Forward+ renderer and install **Git LFS** to fetch 
 
 ```sh
 git lfs install
-git clone https://github.com/12chasse-neige/umamu-simulator.git
-cd umamu-simulator
+git clone https://github.com/Uma-Fans/uma-simulator-publish.git
+cd uma-simulator-publish
 git lfs pull
 ```
 
