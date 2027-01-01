@@ -17,16 +17,18 @@ Choose **one** ZIP below or under **Assets** on the release page. Skip the **Sou
 
 在下表或发布页的 **Assets** 中选择对应系统的压缩包，完整解压后运行。**Source code** 是源码，无法直接游玩。每个版本都包含校园、138 条赛道和本机生涯所需的运行环境，无需注册账号或另装 Java。
 
-| System · 系统 | Download · 下载 | Launch · 启动 |
-| --- | --- | --- |
-| Windows x86-64 | [Windows ZIP · 893 MiB](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-Windows-x86_64.zip) | `Tracen.exe` |
-| macOS · Apple Silicon（苹果芯片） | [Apple Silicon ZIP · 915 MiB](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS-Apple-Silicon.zip) | `Tracen.app` |
-| macOS · Intel（英特尔芯片） | [Intel ZIP · 909 MiB](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS-Intel.zip) | `Tracen.app` |
+| System · 系统 | Download · 下载 | SHA-256 · 校验 | Launch · 启动 |
+| --- | --- | --- | --- |
+| Windows x86-64 | [Tracen-v2.0.0-Windows-x86_64.zip](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-Windows-x86_64.zip) | [.sha256](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-Windows-x86_64.sha256) | `Tracen.exe` |
+| macOS · Apple Silicon（苹果芯片） | [Tracen-v2.0.0-macOS.zip](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS.zip) | [.sha256](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS.sha256) | `Tracen.app` |
+| macOS · Intel（英特尔芯片） | [Tracen-v2.0.0-macOS-Intel.zip](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS-Intel.zip) | [.sha256](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/Tracen-v2.0.0-macOS-Intel.sha256) | `Tracen.app` |
 
 - **Windows** — Keep the entire `tracen` folder beside `Tracen.exe`. The executable is unsigned. 请将完整的 `tracen` 文件夹与 `Tracen.exe` 放在同一目录。程序未签名。
 - **Mac** — Check **Apple menu → About This Mac** for your chip. The apps are ad hoc signed and have not been notarized by Apple. 在苹果菜单的「关于本机」查看芯片类型。两个版本均使用临时签名，未经 Apple 公证。
 
-[Release notes and files · 版本说明与下载](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v2.0.0) · [SHA-256 checksums · 文件校验](https://github.com/Uma-Fans/uma-simulator-publish/releases/download/v2.0.0/SHA256SUMS.txt)
+Each ZIP has its own matching `.sha256` file in the table above. To confirm file integrity, compare the ZIP’s SHA-256 hash with that checksum. 每个压缩包均有上表中对应的 `.sha256` 校验文件，可比对 ZIP 的 SHA-256 值以验证文件完整性。
+
+[Release notes and all assets · 版本说明与全部下载](https://github.com/Uma-Fans/uma-simulator-publish/releases/tag/v2.0.0)
 
 ## First day on campus · 初次入校
 
